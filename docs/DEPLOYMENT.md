@@ -78,6 +78,7 @@ services:
       TZ: Europe/Rome
       COOKIE_SECURE: "false"
       KITVAULT_SETUP_TOKEN: ""
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
       ...
     volumes:
       - "/DATA/AppData/KitVault/data:/data"
@@ -304,7 +305,7 @@ ALLOW_REMOTE_SETUP=false
 MAX_UPLOAD_MB=25
 KEEP_ORIGINALS=false
 SESSION_DAYS=30
-LOG_LEVEL=info
+LOG_LEVEL=warn
 TRUST_PROXY=true
 ```
 
@@ -378,7 +379,8 @@ docker compose logs --tail=200 kitvault
 ```
 
 - Healthcheck: `/api/health` (DB, uptime, setup).
-- Log strutturati JSON in produzione; `LOG_LEVEL=warn` riduce il rumore.
+- Log strutturati JSON in produzione; default `LOG_LEVEL=warn` (le richieste normali non sono registrate). `LOG_LEVEL=info` abilita log richiesta minimizzati: metodo, path senza query string, stato e durata; non vengono registrati IP/porta remota, header (`cookie`, `authorization`, `set-cookie`, `x-setup-token`, `x-csrf-token`, `x-apisports-key` e futuri), body, query di ricerca né risposte. I valori sensibili eventualmente passati al logger sono redatti come `[REDACTED]`; non attivare `debug` in produzione se non per diagnosi temporanea. I path in `info` possono includere ID di risorsa.
+- **Retention e accesso ai log:** il Compose fornito usa il driver Docker `json-file` con `max-size: 10m` e `max-file: 3` (al massimo circa 30 MB per container). KitVault non salva log in `/data` né nei backup. I log sono accessibili a chi ha accesso a Docker/host o al driver configurato: limita gli accessi, non inoltrarli a destinazioni non fidate e, se usi un driver o un aggregatore esterno, applica retention e redazione equivalenti. Prima di condividere output di `docker compose logs`, rimuovi token, chiavi, IP o dati personali residui.
 - Manutenzione UI: ottimizza DB, compatta (`VACUUM`), ricostruisci FTS, pulisci file orfani.
 - Esegui `VACUUM` raramente e dopo un backup.
 - Controlla periodicamente lo spazio in `/DATA/AppData/KitVault`.

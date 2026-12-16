@@ -384,6 +384,15 @@ progettare separatamente.
       chiave. Nessuna chiamata in background, nessuna telemetria, nessun analytics.
 - [ ] Timeout, limiti di dimensione, allowlist dei domini, validazione risposte,
       gestione errori/rate limit e redazione log per ogni provider.
+- [ ] Log applicativi minimizzati: default `LOG_LEVEL=warn` (nessun log delle
+      richieste normali); `info`/`debug` opt-in registrano solo metodo, path senza
+      query, stato e durata, senza IP/porta remota, header, body, query di ricerca
+      né risposte. Cookie, `authorization`, `set-cookie`, `x-setup-token`,
+      `x-csrf-token`, `x-apisports-key` e header sensibili futuri sono redatti
+      come `[REDACTED]` insieme a `password`, `token` e `apiFootballKey`.
+      Retention e accesso documentati: nessun log in `/data` o backup, rotazione
+      Docker `json-file` `10m` × 3 (circa 30 MB/container), accesso limitato a
+      host/Docker e destinazioni fidate.
 - [ ] Prima di qualunque invio esterno mostrare cosa verrà inviato e dove, e
       consentire una modalità completamente offline.
 
@@ -604,6 +613,15 @@ documentazione aggiornata.
       redigere `x-setup-token`/`x-csrf-token`/header sensibili, definire
       `LOG_LEVEL` prudente e retention documentata. Criterio di uscita: test che
       i log di default non contengano token, chiavi o query personali.
+      **Implementato il 16 dicembre 2026:** default `LOG_LEVEL=warn` in config,
+      Compose, `.env.example` e documentazione (nessun log delle richieste
+      normali); a `info`/`debug` il serializer richiesta registra solo metodo e
+      path senza query (niente IP/porta, header o body) e il serializer `err`
+      omette header/body; redazione wildcard di tutti gli header e dei campi
+      `password`/`token`/`apiFootballKey`; test dedicati in
+      `backend/test/logging.test.ts`; aggiornati `SECURITY.md`,
+      `docs/DEPLOYMENT.md`, README, ARCHITECTURE, TASKS, CHANGELOG e questo
+      piano. Verifica manuale sul target ZimaOS ancora da registrare.
 - [ ] **F5 — EXIF/GPS originali:** rimuovere i metadati dagli originali o
       rendere il comportamento esplicito con avviso e documentazione; test su
       JPEG con EXIF/GPS.
@@ -706,7 +724,8 @@ review del codice né un penetration test.
 3. #10 — F3 pulizia cache media PWA al logout — **implementato il 16 dicembre
    2026** (test automatici verdi; verifica manuale sul target ZimaOS da
    registrare)
-4. #11 — F4 minimizzazione IP/query nei log
+4. #11 — F4 minimizzazione IP/query nei log — **implementato il 16 dicembre 2026**
+   (test automatici verdi; verifica manuale sul target ZimaOS da registrare)
 5. #12 — F5 EXIF/GPS negli originali fotografici
 6. #13 — F6 retention per backup e copie pre-restore (copre anche la pulizia
    `*-pre-restore-*` di §3.1)
@@ -827,6 +846,7 @@ Aggiornare questa sezione a ogni sessione significativa.
 | 2026-12-16 | Segnalazione bug manutenzione — spazio database      | Aperta issue #48: in Impostazioni → Manutenzione, “Compatta database” fa crescere il valore “Database” di “Spazio utilizzato” a ogni pressione fino a ~4,4–4,5 MB, poi si stabilizza. Aggiunta §3.9 a `PIANO.md` con evidenza, ipotesi WAL/checkpoint e metrica `dbSize + walSize`, rimedi UI/backend e test richiesti                                                                                                                                                                                                                                                                                                                                                                                                                                                 | Bug da investigare e correggere, non implementato in questa sessione                                                                                                                                                                                                    | Riprodurre con database di test, correggere `VACUUM`/checkpoint/WAL e metrica UI, aggiungere test e chiudere #48                                       |
 | 2026-12-16 | Segnalazione bug filtri Collezione — validazione     | Aperta issue #49: in Collezione → Filtri il campo “Stagione” accetta testo libero senza errore e la ricerca parte ugualmente; evidenziati anche controlli mancanti su `purchaseYear`, prezzi e filtri stringa via URL/viste salvate. Aggiunta B2 in §3.9 con formati canonici, validazione frontend/backend, messaggi inline e test richiesti                                                                                                                                                                                                                                                                                                                                                                                                                          | Bug/UX da investigare e correggere, non implementato in questa sessione                                                                                                                                                                                                 | Definire formati validi, implementare validazione UI+API con errori chiari, aggiungere test backend/E2E e chiudere #49                                 |
 | 2026-12-16 | Privacy F3 (#10) — cache media PWA                   | Controllo dipendenze: nessuna dipendenza bloccante, ordine di `PIANO.md` invariato. Aggiunta `clearMediaCache` (`caches.delete('kitvault-media')` + messaggio al service worker con pulizia metadati Workbox) invocata su logout, 401 (bootstrap e evento globale) e cambio password; `Clear-Site-Data: "cache"` su logout, cambio password e 401; media protetti con `Cache-Control: private, no-store`; originali esclusi dalla route cache-first del service worker. Aggiunti 2 test E2E (logout e sessione scaduta: cache rimossa e media non disponibile offline) e verifiche backend su header media e `Clear-Site-Data`; lint, typecheck, 78/78 test backend, 18/18 E2E e build superati; aggiornati README, SECURITY, ARCHITECTURE, API, TASKS, AGENTS e PIANO | Test automatici verdi; verifica manuale sul target ZimaOS non eseguita in questa sessione                                                                                                                                                                               | Registrare la verifica manuale sul target ZimaOS e chiudere #10; poi proseguire con #11 (F4)                                                           |
+| 2026-12-16 | Privacy F4 (#11) — log privacy                       | Controllo dipendenze: nessuna dipendenza bloccante, ordine di `PIANO.md` invariato. Default `LOG_LEVEL=warn`; serializer richiesta con solo metodo/path senza query, niente IP/porta/header/body; serializer error senza header/body; redazione wildcard di tutti gli header e di `password`/`token`/`apiFootballKey`; retention e accesso documentati in SECURITY, DEPLOYMENT, README, ARCHITECTURE e PIANO. Aggiunti 4 test in `backend/test/logging.test.ts` (default prudente, warn senza log richiesta, info sanitizzato, redazione header futuri); lint, typecheck, 82/82 test backend (10 file), build ed E2E superati | Test automatici verdi; verifica manuale sul target ZimaOS non eseguita in questa sessione, #11 aperta fino alla registrazione sul target                                                                                                                                  | Registrare la verifica manuale sul target ZimaOS e chiudere #11; poi proseguire con #12 (F5)                                                           |
 
 ### Note operative e decisioni
 

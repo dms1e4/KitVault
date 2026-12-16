@@ -27,10 +27,12 @@ import { dataRoutes } from './routes/data.js';
 import { settingsRoutes } from './routes/settings.js';
 import { qrRoutes } from './routes/qr.js';
 import { migrateLegacyApiFootballSecret } from './services/secrets.js';
+import { createLoggerOptions } from './lib/logger.js';
 
 export interface BuildOptions {
   config?: Partial<AppConfig>;
   db?: Db;
+  loggerStream?: { write(msg: string): void };
 }
 
 export async function buildApp(options: BuildOptions = {}) {
@@ -45,20 +47,7 @@ export async function buildApp(options: BuildOptions = {}) {
 
   const app = Fastify({
     logger:
-      config.env === 'test'
-        ? false
-        : {
-            level: config.logLevel,
-            redact: ['req.headers.cookie', 'req.headers.authorization', 'res.headers["set-cookie"]'],
-            ...(config.env === 'development'
-              ? {
-                  transport: {
-                    target: 'pino-pretty',
-                    options: { colorize: true, translateTime: 'HH:MM:ss', ignore: 'pid,hostname' },
-                  },
-                }
-              : {}),
-          },
+      config.logLevel === 'silent' ? false : createLoggerOptions(config, options.loggerStream),
     trustProxy: config.trustProxy,
     bodyLimit: 2 * 1024 * 1024,
     requestTimeout: 60_000,

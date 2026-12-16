@@ -506,7 +506,7 @@ Tutte le variabili possono essere impostate in `.env` o nell'ambiente del contai
 | `MAX_UPLOAD_MB`                 | `25`                                 | Limite iniziale per fotografia (modificabile da UI).                                                                   |
 | `KEEP_ORIGINALS`                | `false`                              | Conserva gli originali caricati (modificabile da UI).                                                                  |
 | `SESSION_DAYS`                  | `30`                                 | Durata della sessione.                                                                                                 |
-| `LOG_LEVEL`                     | `info`                               | `debug`, `info`, `warn`, `error`.                                                                                      |
+| `LOG_LEVEL`                     | `warn`                               | `debug`, `info`, `warn`, `error`. Default `warn` (nessun log richiesta); `info` registra solo metodo/path senza query e stato, senza IP, header o body. |
 | `TRUST_PROXY`                   | `true`                               | Fidati di `X-Forwarded-*` se dietro proxy. Disattiva se esposto direttamente e non necessario.                         |
 | `KITVAULT_NO_RESTART`           | `false`                              | Solo test/sviluppo: non terminare il processo dopo un ripristino.                                                      |
 | `SEED_PASSWORD`                 | —                                    | Usata solo dal comando seed.                                                                                           |
@@ -684,6 +684,7 @@ Pur essendo pensata per un home server, KitVault implementa:
 - Helmet/CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`, isolamento delle immagini.
 - Media protetti serviti con `Cache-Control: private, no-store`; la cache PWA `kitvault-media` contiene solo varianti derivate (non gli originali) e viene rimossa su logout, 401/sessione scaduta e cambio password, insieme a `Clear-Site-Data: "cache"` su logout/cambio password/401.
 - Nessun segreto hardcoded, nessuna telemetria e nessun servizio cloud obbligatorio. Integrazioni esterne solo opzionali e on-demand; chiavi API custodite lato server e mai restituite dalle API.
+- Log minimizzati: `LOG_LEVEL=warn` per default (nessun log delle richieste normali); con `LOG_LEVEL=info` i log richiesta riportano solo metodo, path senza query, stato e durata, senza IP/porta remota, header, body, query di ricerca o risposte. Cookie, `authorization`, `set-cookie`, `x-setup-token`, `x-csrf-token`, `x-apisports-key` e header sensibili futuri vengono redatti come `[REDACTED]`; la retention Docker `json-file` è `10m × 3` file (circa 30 MB per container) e i log non sono salvati in `/data` né nei backup.
 - Logo squadra e upload immagini validati con Sharp (PNG/JPEG/WebP; SVG rifiutato) e salvati come file casuali in `uploads/teams/`; nessun BLOB nel database.
 
 Raccomandazioni:
@@ -752,7 +753,7 @@ I test E2E creano un'istanza isolata su `http://127.0.0.1:3100` con database in 
 
 Risultati attuali (16/12/2026):
 
-- **78 test backend** superati in 9 file (auth, CRUD, ID, validazione, ricerca, filtri, foto/EXIF, posizioni/cicli, spostamenti, cestino, import/export, backup/ripristino, permessi `700`/`600` di dati e backup, segreto API-Football/migrazione/HTTPS, header `Clear-Site-Data`/`Cache-Control: private, no-store`, statistiche, persistenza, squadre/loghi, API-Football con server HTTP mock, migrazione v1→v2).
+- **82 test backend** superati in 10 file (auth, CRUD, ID, validazione, ricerca, filtri, foto/EXIF, posizioni/cicli, spostamenti, cestino, import/export, backup/ripristino, permessi `700`/`600` di dati e backup, segreto API-Football/migrazione/HTTPS, log privacy senza query/IP/header/body, header `Clear-Site-Data`/`Cache-Control: private, no-store`, statistiche, persistenza, squadre/loghi, API-Football con server HTTP mock, migrazione v1→v2).
 - **18 test E2E** superati su Chromium desktop (1440×1000) e iPhone 13 emulato, inclusi PWA, fallback offline, pulizia cache media su logout e sessione scaduta (media non disponibili offline), sidebar nella stampa etichette, inserimento rapido predefinito, logo manuale e flusso UI completo API-Football con mock locale.
 - Lint, typecheck, build di produzione e test Docker/HEIC sul ZimaCube completati senza errori; validazione completa del dispositivo ancora da ripetere dopo l'ultimo aggiornamento.
 
@@ -773,7 +774,7 @@ KitVault/
 │   │   ├── index.ts
 │   │   ├── seed.ts
 │   │   └── bench.ts
-│   └── test/             # 78 test, inclusi permessi, segreto, team e mock HTTP API-Football
+│   └── test/             # 82 test, inclusi permessi, segreto, log privacy, team e mock HTTP API-Football
 ├── frontend/             # React + Vite + Tailwind + PWA
 │   ├── src/
 │   │   ├── components/   # UI, layout, shirts, teams/FootballImportModal

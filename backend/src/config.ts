@@ -70,7 +70,7 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     maxUploadMb: intEnv(process.env.MAX_UPLOAD_MB, 25),
     keepOriginalsDefault: boolEnv(process.env.KEEP_ORIGINALS, false),
     restartOnRestore: !boolEnv(process.env.KITVAULT_NO_RESTART, false),
-    logLevel: process.env.LOG_LEVEL ?? (env === 'test' ? 'silent' : 'info'),
+    logLevel: process.env.LOG_LEVEL ?? (env === 'test' ? 'silent' : 'warn'),
     rateLimitWindowMs: intEnv(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
     rateLimitMaxAttempts: intEnv(process.env.RATE_LIMIT_MAX_ATTEMPTS, 8),
     apiFootballBaseUrl: 'https://v3.football.api-sports.io',

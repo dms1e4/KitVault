@@ -22,7 +22,7 @@ services:
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-25}
       KEEP_ORIGINALS: ${KEEP_ORIGINALS:-false}
       SESSION_DAYS: ${SESSION_DAYS:-30}
-      LOG_LEVEL: ${LOG_LEVEL:-info}
+      LOG_LEVEL: ${LOG_LEVEL:-warn}
       TRUST_PROXY: ${TRUST_PROXY:-true}
     volumes:
       - '${KITVAULT_DATA_DIR:-./data}:/data'

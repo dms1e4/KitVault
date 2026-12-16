@@ -26,6 +26,7 @@ Tutte le modifiche rilevanti sono documentate qui. Il formato segue [Keep a Chan
 - Le risposte vuote API-Football (`204 No Content`) vengono gestite come risultati vuoti.
 - Dati persistenti, upload, backup, temporanei e database sono creati e mantenuti con permessi owner-only (`700`/`600`); all'avvio vengono corretti anche i permessi permissivi di installazioni esistenti. Dockerfile crea `/data` a `700`.
 - Cache PWA dei media rimossa su logout, sessione scaduta (401) e cambio password tramite `caches.delete` e messaggio al service worker; i media protetti usano `Cache-Control: private, no-store`, gli originali sono esclusi dalla cache del service worker e logout/cambio password/401 inviano `Clear-Site-Data: "cache"`. Documentato il comportamento su dispositivi condivisi.
+- Log richiesta minimizzati: `LOG_LEVEL` predefinito `warn` (nessun log delle richieste normali); a `info`/`debug` vengono registrati solo metodo, path senza query, stato e durata, senza IP/porta remota, header, body o risposte. Redazione wildcard di tutti gli header (`x-setup-token`, `x-csrf-token`, `x-apisports-key` e futuri) e dei campi `password`/`token`/`apiFootballKey`; retention Docker `json-file` `10m` × 3 documentata, nessun log in `/data` o backup.
 
 ## [1.0.0] — 28 novembre 2026
 

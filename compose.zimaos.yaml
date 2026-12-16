@@ -21,7 +21,7 @@ services:
       MAX_UPLOAD_MB: '25'
       KEEP_ORIGINALS: 'false'
       SESSION_DAYS: '30'
-      LOG_LEVEL: info
+      LOG_LEVEL: warn
       TRUST_PROXY: 'false'
     volumes:
       - '/DATA/AppData/KitVault/data:/data'

@@ -202,9 +202,11 @@ I grafici sono SVG/React leggeri, senza librerie pesanti; tooltip e click filtra
 
 ## 13. Sicurezza complessiva
 
-Difese applicate: query parametrizzate, Zod su ogni input, escaping React, CSP Helmet, cookie HttpOnly/SameSite/Secure, CSRF, rate limit, sessioni hash, setup protetto, path traversal, validazione immagini e loghi, limiti upload, validazione backup, utente non root nel container, nessuna credenziale hardcoded. Le chiamate API-Football sono server-side con allowlist degli host, timeout, limiti di dimensione e nessuna esposizione della chiave; i log redigono cookie/header sensibili.
+Difese applicate: query parametrizzate, Zod su ogni input, escaping React, CSP Helmet, cookie HttpOnly/SameSite/Secure, CSRF, rate limit, sessioni hash, setup protetto, path traversal, validazione immagini e loghi, limiti upload, validazione backup, utente non root nel container, nessuna credenziale hardcoded. Le chiamate API-Football sono server-side con allowlist degli host, timeout, limiti di dimensione e nessuna esposizione della chiave; il logger di default è `warn` (nessun log richiesta), `info` registra solo metodo/path senza query/stato/durata senza IP, header o body, e tutti gli header e i campi segreti sono redatti come `[REDACTED]`.
 
 La privacy è un requisito architetturale: nessuna telemetria, nessun analytics, integrazioni esterne solo opt-in e on-demand, chiavi escluse da risposte, log, backup ed export. Il segreto API-Football vive in `/data/secrets/api-football.key` (escluso dallo snapshot DB e dai backup); i backup completi contengono comunque database e fotografie e vanno protetti, e quelli creati prima del 16 dicembre 2026 possono contenere la vecchia chiave nel DB.
+
+I log non sono un archivio applicativo: il default `LOG_LEVEL=warn` non registra le richieste normali, `info` produce solo metodo/path senza query, stato e durata, e i campi sensibili sono redatti. La retention dipende dal driver Docker (`json-file` `10m` × 3 nel Compose fornito); accesso e inoltro vanno limitati a host/destinazioni fidati.
 
 Sul client, le immagini protette non finiscono nella cache HTTP (`private, no-store`); la cache PWA conserva solo varianti derivate mentre la sessione è attiva e viene rimossa su logout, 401 e cambio password. Logout, cambio password e 401 inviano `Clear-Site-Data: "cache"`. Su dispositivi condivisi può restare necessario pulire i dati del sito/browser e chiudere le schede, soprattutto per copie residue di versioni precedenti o browser che non supportano l'header.
 
@@ -212,7 +214,7 @@ Il modello di minaccia assume una rete locale fidata ma non Internet. L'esposizi
 
 ## 14. Test e qualità
 
-- **Vitest + Fastify inject**: 78 test in 9 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, segreto API-Football in file privato con migrazione legacy e bonifica DB/WAL/pagine libere, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori), validazione HTTPS endpoint, header `Clear-Site-Data`/`Cache-Control: private, no-store` e permessi owner-only 700/600 su directory/file creati da upload, backup, segreto e restore.
+- **Vitest + Fastify inject**: 82 test in 10 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, segreto API-Football in file privato con migrazione legacy e bonifica DB/WAL/pagine libere, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori), validazione HTTPS endpoint, log privacy (default `warn`, `info` senza query/IP/header/body, redazione header futuri), header `Clear-Site-Data`/`Cache-Control: private, no-store` e permessi owner-only 700/600 su directory/file creati da upload, backup, segreto e restore.
 - **Playwright**: 18 test E2E su server isolato con seed, login, CRUD, foto, filtri, viste salvate, posizioni, QR, stampa con sidebar e media print, import/export, backup, tema responsive, PWA, fallback offline, pulizia cache media su logout e sessione scaduta, inserimento rapido, squadre/loghi e flusso completo API-Football con mock locale.
 - **TypeScript** su tutte le workspace, **ESLint 9**, **Prettier**.
 - **CI GitHub Actions** per lint, typecheck, test backend, build ed E2E; Dependabot per dipendenze e actions.

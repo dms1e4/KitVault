@@ -36,6 +36,7 @@ backend/src/
   db/fts.ts              sincronizzazione/ricostruzione FTS
   lib/auth.ts            password scrypt, sessioni, rate limiter
   lib/security.ts        cookie, CSRF, guardie, setup
+  lib/logger.ts          log privacy: default warn, serializer richiesta/errore, redazione header
   lib/images.ts          Sharp, EXIF, HEIC, loghi squadre, file
   routes/*.ts            endpoint, validazione, risposte (football.ts per API-Football)
   services/*.ts          dominio, SQL, transazioni (teams.ts, football.ts, api-football.ts)
@@ -154,7 +155,7 @@ npm run build
 
 ## Stato attuale / limiti noti
 
-- 78 test backend in 9 file + 18 E2E (Chromium desktop/iPhone emulato) passano.
+- 82 test backend in 10 file + 18 E2E (Chromium desktop/iPhone emulato) passano.
   Schema corrente v2 (loghi squadre e riferimenti API-Football). API-Football è
   opzionale, con chiave salvata fuori dal DB in `/data/secrets/api-football.key`
   (`600` in directory `700`, esclusa da backup/export) e inseribile dalla UI; i
@@ -170,6 +171,7 @@ npm run build
 - Non ci sono funzionalità offline di modifica, multiutente, marketplace o AI.
   App native standalone macOS/Windows e riconoscimento fotografico AI sono
   obiettivi futuri non implementati, documentati in `PIANO.md` e `docs/ROADMAP.md`.
+- Log minimizzati: default `LOG_LEVEL=warn` (nessun log richiesta); `info` registra solo metodo, path senza query, stato e durata senza IP/porta, header o body; redazione wildcard di header e campi segreti; nessun log in `/data` o backup, retention Docker `json-file` `10m` × 3 documentata. Verifica manuale sul target ZimaOS da registrare (issue #11 aperta).
 - Privacy: nessuna telemetria; integrazioni esterne solo opt-in e su azione
   esplicita. La chiave API-Football vive in `/data/secrets/api-football.key`
   (`600` in directory `700`) ed è esclusa da DB, backup, export, `settings.json`,
