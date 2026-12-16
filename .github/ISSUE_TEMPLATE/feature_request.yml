@@ -1,0 +1,37 @@
+name: Proposta di funzionalità
+description: Proponi un miglioramento o una nuova evoluzione per KitVault
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        KitVault è un progetto self-hosted, single-user e local-first: descrivi il bisogno prima della soluzione.
+        Non inserire dati personali, credenziali o chiavi API.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema o esigenza
+      description: Quale problema concreto vorresti risolvere?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposta
+      description: Come immagini il flusso? Indica cosa dovrebbe restare opzionale e offline.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternative o limiti
+      placeholder: Soluzioni manuali attuali, impatto su dati persistenti, backup, mobile, privacy.
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Vincoli KitVault
+      options:
+        - label: La proposta funziona senza servizi cloud obbligatori e senza telemetria.
+          required: true
+        - label: Le integrazioni esterne sono opzionali, disattivate per default e richiedono consenso esplicito.
+          required: true

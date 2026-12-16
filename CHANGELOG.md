@@ -1,0 +1,34 @@
+# Changelog
+
+Tutte le modifiche rilevanti sono documentate qui. Il formato segue [Keep a Changelog](https://keepachangelog.com/it/1.1.0/).
+
+## [Unreleased] — 16 dicembre 2026
+
+### Aggiunto
+
+- Inserimento manuale delle squadre dalla sezione Squadre, anche senza magliette.
+- Upload, sostituzione e rimozione del logo squadra con ottimizzazione WebP e salvataggio locale in `uploads/teams/`.
+- Integrazione opzionale API-Football con chiave configurabile dalle Impostazioni, verifica connessione, ricerca squadre per nome (min. 3 caratteri), ricerca campionati e import per campionato + stagione.
+- Import idempotente delle squadre con deduplicazione per ID API-Football, collegamento delle squadre manuali omonime, download locale dei loghi e report degli avvisi.
+- Migrazione schema v2 additiva per logo e riferimenti esterni delle squadre; backup/ripristino e pulizia file orfani aggiornati.
+- Workflow GitHub Actions per lint, typecheck, test backend, build ed E2E; template issue/PR, Dependabot, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`.
+- Screenshot dell'interfaccia desktop e mobile in `docs/screenshots/` e galleria in `docs/SCREENSHOTS.md`.
+
+### Modificato
+
+- La pagina Stampa etichette resta dentro `AppShell`: sidebar e navigazione restano visibili e in stampa vengono nascosti automaticamente shell e controlli.
+- L'inserimento rapido è il default in Aggiungi maglietta; il pulsante con il fulmine mostra i campi completi. La modifica di una scheda mostra sempre tutti i campi.
+- Documentazione aggiornata: README, architettura, API, database, deploy, performance, roadmap, piano, ZimaOS target.
+
+### Corretto
+
+- Le squadre senza magliette non sono più escluse dall'elenco e dai filtri Club/Nazionali.
+- Le risposte vuote API-Football (`204 No Content`) vengono gestite come risultati vuoti.
+
+## [1.0.0] — 28 novembre 2026
+
+### Aggiunto
+
+- Rilascio iniziale self-hosted: catalogazione magliette, fotografie con Sharp/HEIC, ricerca FTS5, filtri, viste salvate, posizioni gerarchiche, QR e stampa etichette A4, dashboard e statistiche.
+- Import/export CSV/JSON, backup ZIP con snapshot SQLite, ripristino validato, PWA offline fallback, auth locale con CSRF e rate limit.
+- Immagine Docker multi-stage non-root, Compose, healthcheck, 55 test backend e 15 test E2E Playwright.

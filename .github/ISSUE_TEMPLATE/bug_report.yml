@@ -1,0 +1,55 @@
+name: Bug report
+description: Segnala un malfunzionamento riproducibile di KitVault
+labels: ['bug']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Grazie per il report. **Non inserire credenziali, chiavi API, URL di backup o dati personali.**
+        Per problemi di sicurezza usa il link privato nella pagina delle issue.
+  - type: textarea
+    id: description
+    attributes:
+      label: Descrizione del problema
+      placeholder: Cosa succede e cosa ti aspettavi che succedesse?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Passi per riprodurre
+      placeholder: |
+        1. Apri ...
+        2. Clicca ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Versione KitVault e schema
+      placeholder: 'es. 1.0.0, schema 2 (visibile in Impostazioni → Informazioni o /api/health)'
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Ambiente
+      placeholder: 'Sistema operativo, architettura, browser, Docker/Compose o ZimaOS, deployment (Docker, locale, ZimaOS UI)'
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log o screenshot
+      description: Solo dopo aver rimosso credenziali, nomi file sensibili e altri segreti.
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: Ho rimosso credenziali, chiavi API e dati personali da log e screenshot.
+          required: true
+        - label: Ho verificato che il problema non sia già segnalato.
+          required: true

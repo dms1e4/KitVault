@@ -1,0 +1,472 @@
+# Piano di prosecuzione KitVault
+
+> **Scopo:** guidare il completamento operativo della v1.0, verificare KitVault
+> sull'ambiente target ZimaOS e raccogliere tutte le evoluzioni candidate nella
+> versione 1.1.
+>
+> **Regola di aggiornamento:** l'agente aggiorna questo file durante il lavoro,
+> segnando le attività completate solo dopo aver raccolto evidenze ripetibili.
+> Per ogni verifica annota data, ambiente/versioni, esito e riferimenti ai test
+> o ai log pertinenti; registra anche blocchi, decisioni e attività successive.
+> Non inserire credenziali, token o altri segreti.
+
+## Stato iniziale
+
+- **Fase:** v1.0 funzionalmente completa secondo `TASKS.md` e `docs/ROADMAP.md`;
+  in questo piano è ancora da chiudere la verifica di rilascio sul target.
+- **Check locali ripetuti il 15 dicembre 2026:** `npm run lint`,
+  `npm run typecheck` e `npm test` superati; 55 test backend verdi.
+- **Non ripetuti in questo check:** build di produzione, test Playwright E2E,
+  build/avvio Docker.
+- **ZimaOS reale:** funzionamento non ancora verificato da questo checkup. Prima
+  di dichiararlo validato, identificare versione di ZimaOS, architettura CPU,
+  Docker/Compose e hardware effettivamente provati.
+- **Limiti noti documentati:** immagine Docker circa 356 MB; RAM a riposo circa
+  35–55 MiB, che può salire dopo elaborazione immagini; HEIC dipende da
+  `libheif-tools` incluso nell'immagine Docker.
+- **Ambiente di lavoro:** non risultava disponibile metadato Git durante il
+  checkup; prima di una release verificare repository, commit/tag e stato delle
+  modifiche nell'ambiente effettivamente usato.
+- **Aggiornamento verifica locale (15 dicembre 2026, sessione successiva):**
+  build di produzione, E2E (15/15), build Docker `linux/arm64` e smoke test
+  isolato superati; dettagli in Fase 0 e nel registro. Restano bloccati il
+  congelamento di commit/tag (directory senza `.git`) e la prova su ZimaOS.
+
+## Regole per l'agente
+
+1. Leggere `AGENTS.md`, `TASKS.md`, `docs/ARCHITECTURE.md`,
+   `docs/DEPLOYMENT.md` e la sezione pertinente di `docs/ROADMAP.md` prima di
+   intervenire.
+2. Procedere per fasi e non dichiarare “perfettamente funzionante” in assoluto:
+   dichiarare invece le combinazioni ZimaOS/hardware/architettura provate e i
+   criteri passati. Una prova su una macchina non dimostra compatibilità con
+   tutte le versioni e tutti i dispositivi.
+3. Non fare deploy remoto, pubblicare immagini o modificare dati reali senza
+   autorizzazione esplicita. Per le prove distruttive usare una directory dati
+   e uno stack isolati; mai usare o cancellare il volume di produzione.
+4. Prima di prove di restore, upgrade o migrazione creare e verificare un backup
+   separato. Non eseguire operazioni che cancellino dati senza consenso.
+5. Non registrare segreti nei log, in questo file o nei comandi salvati.
+   Preferire variabili protette e istruzioni che non stampino i valori.
+6. Ogni modifica di prodotto deve includere test e aggiornare la documentazione
+   pertinente (`TASKS.md`, README, API/database/deploy secondo il caso). Le
+   evoluzioni della 1.1 restano candidate finché non vengono approvate e
+   implementate; non esporre pulsanti o route placeholder.
+7. Mantenere i vincoli del progetto: self-hosted, single-user, funzionamento
+   senza servizi cloud obbligatori, migrazioni additive, backup compatibili,
+   nessun BLOB nel database, CSRF sulle mutazioni e supporto a collezioni grandi.
+
+## Fase 0 — Chiudere la verifica di rilascio v1.0
+
+**Obiettivo:** verificare che il codice attuale sia riproducibilmente pronto a
+essere eseguito e rilasciato, senza confondere le verifiche storiche con quelle
+appena eseguite.
+
+- [ ] Confermare repository, branch/commit, versione e assenza di modifiche
+      inattese nell'ambiente di rilascio. **Bloccato il 15 dicembre 2026:** la
+      directory non è un repository Git (`fatal: .git non è un repository Git`), quindi
+      non è possibile identificare branch, commit, tag o modifiche inattese.
+- [x] `npm run lint` — superato il 15 dicembre 2026 (0 errori, 0 warning).
+- [x] `npm run typecheck` — superato il 15 dicembre 2026 su shared/backend/frontend
+      (`tsc --noEmit`).
+- [x] `npm test` — 55 test backend superati il 15 dicembre 2026 (6 file, 1,01 s).
+- [x] `npm run build` — superato il 15 dicembre 2026 con Node v24.22.3/npm
+      11.19.1 su macOS 27 arm64; nessun errore o warning di build.
+- [x] `npm run test:e2e` — 15/15 test superati il 15 dicembre 2026 (27,1 s;
+      setup, desktop e mobile su Chromium). Il server E2E usa `.e2e-data` con seed
+      sintetico di 20 schede (`tests/e2e/server.mjs`); `.data` non è stato modificato.
+- [ ] Build dell'immagine Docker da sorgenti puliti; registrare piattaforma,
+      tag, digest se disponibile e dimensione. **Parziale 15 dicembre 2026:** build
+      locale riuscita dalla directory corrente (provenienza pulita non verificabile
+      senza Git) con `docker build --platform linux/arm64 -t kitvault:smoke-20261215 .`;
+      immagine `sha256:d00300f7…`, `linux/arm64`, 373.132.365 byte (~355,9 MiB);
+      `docker compose config --quiet` valido.
+- [x] Avvio locale dell'immagine e verifica di healthcheck, setup iniziale,
+      login/logout, sessione, CRUD, upload foto e HEIC, backup e ripristino su dati
+      sintetici. **Superato il 15 dicembre 2026:** Docker Desktop 29.9.3, container
+      isolato su directory temporanea, UID/GID 1000; 20/20 verifiche superate
+      (healthcheck `healthy`, UI/manifest, setup con token, sessione e logout, CSRF,
+      CRUD/FTS/cestino, JPEG e HEIC, media protetti, backup/download/ripristino con
+      riavvio automatico e pre-backup conservato, persistenza dopo `docker restart`).
+      HEIC generato localmente con `sips` dalla fixture di test.
+- [x] Verificare che non esistano credenziali predefinite, che il setup sia
+      limitato come documentato e che i segreti non compaiano in log o risposte.
+      **Verificato il 15 dicembre 2026:** login pre-setup → 401; setup senza token o
+      con token errato → 403; secondo setup → 409; token di setup, password e cookie
+      assenti dai log; risposta utente senza hash password. La restrizione per IP
+      non privati resta coperta dai test backend e non è stata riprodotta da una
+      sorgente esterna in questo smoke locale.
+- [x] Annotare risultati, commit/tag candidato, problemi residui e decisione:
+      pronto per la prova ZimaOS oppure bloccato. **15 dicembre 2026:** verifica
+      locale superata; decisione: prova ZimaOS **bloccata** finché non esistono un
+      commit/tag identificabile e il profilo del target. Nessun problema tecnico
+      bloccante emerso nella verifica locale.
+
+**Criterio di uscita:** lint, typecheck, test backend, build, E2E e smoke test
+Docker passano oppure ogni eccezione è esplicitamente documentata e accettata;
+non ci sono problemi noti di perdita dati o di sicurezza che bloccano il
+rilascio.
+
+## Fase 1 — Verificare e validare ZimaOS
+
+**Obiettivo:** dimostrare l'installazione e l'uso affidabile sull'hardware
+target, non solo su Docker Desktop.
+
+### 1.1 Raccogliere il profilo del target
+
+- [x] Registrare modello/architettura CPU (ARM64 o AMD64), RAM e spazio libero.
+      **15 dicembre 2026:** ZimaCube, `amd64`/`x86_64`, Intel Core i5-7400 (4 core),
+      23 GiB RAM, 96 GB liberi su `/DATA` (ext4). Dettagli in
+      [`docs/ZIMAOS_TARGET.md`](docs/ZIMAOS_TARGET.md).
+- [x] Registrare versione/build ZimaOS, versione Docker Engine e Docker Compose.
+      **15 dicembre 2026:** ZimaOS v1.8.1 (build 2026-12-02), kernel Linux 6.18.9,
+      Docker Engine 27.5.1; `docker compose`, `docker-compose` e `docker buildx` non
+      sono presenti sul target.
+- [x] Confermare percorso persistente scelto (predefinito documentato:
+      `/DATA/AppData/KitVault/data`), porta disponibile e metodo di installazione
+      (Compose da terminale, UI ZimaOS o immagine pubblicata). **Confermato il 15
+      dicembre 2026:** percorso `/DATA/AppData/KitVault/data` creato con UID/GID
+      `999:1000`; porta `3088` scelta e verificata libera; Compose preparato in
+      `/DATA/AppData/KitVault/compose.yaml` e in `compose.zimaos.yaml` per import
+      dalla UI ZimaOS.
+- [x] Definire come verrà fornito l'accesso HTTPS/VPN. Per iPhone/PWA usare
+      HTTPS attendibile, preferibilmente Tailscale Serve; non esporre il servizio
+      direttamente a Internet e non usare Tailscale Funnel. **Deciso il 15 dicembre
+      2026:** fase corrente solo LAN su HTTP, senza Tailscale né Cloudflare; PWA e
+      fotocamera iPhone non saranno testate finché non verrà attivato HTTPS.
+- [x] Chiarire se il target è un'installazione nuova o contiene già dati.
+      Non toccare un'installazione esistente prima di averne confermato backup,
+      percorso dati e autorizzazione. **Verificato il 15 dicembre 2026:**
+      installazione nuova; `/DATA/AppData/KitVault` e container KitVault assenti.
+
+### 1.2 Compatibilità immagine e avvio
+
+- [x] Verificare build dell'immagine per l'architettura del dispositivo ZimaOS.
+      Se la build è fatta su un host diverso, verificare esplicitamente la
+      piattaforma e i moduli nativi `better-sqlite3` e Sharp. **Superato il 15
+      dicembre 2026:** immagine `kitvault:local` costruita direttamente sul
+      ZimaCube (`linux/amd64`) da sorgenti con impronta SHA-256
+      `518d9702…`; ID immagine
+      `sha256:f99ab0c0ac6603bdd2eefae863abddb798c8bb08a998b30b649553c8b3b47024`,
+      ~240,2 MiB. Build con legacy builder (`DOCKER_BUILDKIT=0`) perché Buildx non è
+      installato; SQLite, Sharp e HEIC hanno funzionato nello smoke test.
+- [x] Controllare che nell'immagine runtime siano presenti Node 22, `tini`,
+      certificati CA, timezone e `libheif-tools`; provare a decodificare un file
+      HEIC di test reale. **Verificato il 15 dicembre 2026:** Node v22.24.0,
+      `tini` 0.19.0, `heif-convert` 1.23.7 e `tzdata` nell'immagine runtime; upload
+      di un HEIC reale convertito in WebP e servito correttamente.
+- [ ] Validare il Compose effettivo con `docker compose config` e controllare
+      porta host → container `8080`, volume persistente → `/data`, policy
+      `unless-stopped`, healthcheck e variabili d'ambiente. **Parziale 15 dicembre
+      2026:** `compose.zimaos.yaml` validato con `docker compose config` sul PC;
+      copia in `/DATA/AppData/KitVault/compose.yaml` con hash verificato. Sul target
+      manca il plugin Compose: l'import e l'avvio effettivo dalla UI ZimaOS sono
+      ancora da fare.
+- [x] Verificare su ZimaOS che l'utente runtime UID/GID configurato possa
+      scrivere in `/data/database`, `/data/uploads`, `/data/backups` e `/data/tmp`.
+      Correggere ownership/UID/GID in modo mirato; non usare `chmod 777` come
+      soluzione permanente. **Verificato il 15 dicembre 2026:** container di smoke
+      con UID/GID `999:1000` ha creato e usato le quattro directory nel volume
+      isolato; directory definitiva `/DATA/AppData/KitVault/data` creata con lo
+      stesso proprietario.
+- [x] Avviare uno stack isolato e controllare log, stato health, endpoint
+      `/api/health`, risposta UI, creazione account iniziale e login. **Superato il
+      15 dicembre 2026:** container isolato sulla porta `3188`, healthcheck
+      `healthy`, UI/manifest, setup iniziale, login/logout e 19/19 verifiche smoke;
+      log senza segreti né errori livello 50/60.
+- [x] Provare arresto/riavvio e ricreazione/rebuild del container: account,
+      database, foto e backup devono rimanere nel volume persistente. **Superato il
+      15 dicembre 2026:** verificata persistenza di account, scheda, foto,
+      impostazioni e backup dopo `docker restart` e dopo ricreazione del container
+      sullo stesso volume isolato; il ripristino ha inoltre creato il pre-backup e
+      riavviato automaticamente il container. Dati sintetici rimossi al termine.
+
+### 1.3 Flussi reali e accesso mobile
+
+- [ ] Su dati di prova, creare/modificare/cestinare/ripristinare una scheda e
+      caricare più immagini, compreso HEIC. Verificare thumbnail, display,
+      rotazione e accesso protetto alle immagini.
+- [ ] Creare backup, scaricarlo e conservarne una copia fuori dal dispositivo.
+      Ripristinare prima su un'istanza o un dataset di prova, verificando
+      database, foto, impostazioni, riavvio del servizio e nuovo login.
+- [ ] Provare accesso LAN; configurare HTTPS/VPN per PWA e fotocamera iPhone.
+      Verificare cookie `Secure`, sessione, fotocamera, installazione PWA, QR con
+      URL pubblico corretto e navigazione.
+- [ ] Provare indisponibilità e successivo ripristino della rete: la UI offline
+      deve mostrare il fallback previsto; non promettere lettura/modifica offline
+      dei dati, che non è inclusa.
+- [ ] Verificare dopo un aggiornamento dell'app che il volume persista e che le
+      migrazioni siano applicate; effettuare prima un backup e predisporre un
+      rollback documentato.
+- [ ] Registrare versione ZimaOS, architettura, hardware, Compose usato, risultati,
+      log anonimizzati e problemi. Non includere dati personali o credenziali.
+- [ ] Aggiornare README e `docs/DEPLOYMENT.md` solo quando una procedura è stata
+      effettivamente verificata; distinguere istruzioni verificate da quelle
+      dipendenti dalla versione della UI ZimaOS.
+
+**Criterio di uscita:** i test sopra passano sul dispositivo ZimaOS dichiarato;
+persistenza, upload HEIC, backup/restore e accesso sicuro sono provati. In caso
+di fallimento, la compatibilità rimane non validata e si registra un blocco
+riproducibile con causa e passaggio successivo.
+
+## Fase 2 — Rendere affidabile l'operatività v1.0
+
+- [ ] Definire una procedura di backup prima di aggiornamenti e una frequenza
+      manuale adeguata all'uso finché i backup pianificati non saranno implementati.
+- [ ] Verificare che almeno una copia del backup sia conservata fuori dal disco
+      del server; proteggere l'accesso alle copie e non inserire segreti nel piano.
+- [ ] Eseguire periodicamente un restore di prova su ambiente isolato e annotare
+      esito, durata, versione/schema e istruzioni di recupero.
+- [ ] Controllare periodicamente healthcheck, log, spazio disco, directory
+      `uploads` e `backups`, e corretto avvio dopo restart del server.
+- [ ] Documentare aggiornamento e rollback: backup verificato, immagine/tag
+      identificabile, applicazione migrazioni e percorso per tornare alla versione
+      precedente senza sovrascrivere dati.
+- [ ] Definire una gestione sicura di HTTPS, cookie, `TRUST_PROXY`, setup token
+      (da rimuovere dopo il setup) e ACL VPN.
+- [ ] Registrare eventuali incidenti o limiti operativi e aggiornare la
+      procedura. Non eliminare automaticamente backup o file di restore finché
+      regole e retention non sono esplicite e verificate.
+
+**Criterio di uscita:** un operatore può aggiornare, controllare e ripristinare
+KitVault sul target senza dipendere da passaggi non documentati o rischiare la
+perdita dell'unica copia dei dati.
+
+## Fase 3 — Pianificare e realizzare KitVault 1.1
+
+Le voci seguenti provengono dalla roadmap. Le sezioni 3.1–3.4 sono il backlog
+della 1.1; le sezioni 3.5–3.7 raccolgono obiettivi futuri (1.2/2.0) e vincoli
+permanenti su dati persistenti, privacy delle API e riconoscimento fotografico.
+Nessuna è automaticamente approvata per una release: prima dell'implementazione
+definire ordine, criteri di accettazione, compatibilità mobile/ZimaOS e
+dipendenze. Completare una voce significa includere codice, test, documentazione
+e verifica di regressione.
+
+### 3.0 Correzioni dai test utente e gestione squadre (15-16 dicembre 2026)
+
+- [x] **Stampa etichette dentro la shell:** spostata la route `/stampa-etichette`
+      dentro `AppShell`, rimossi header/logo autonomi, mantenuta barra laterale e
+      navigazione mobile; in stampa vengono nascosti shell, drawer e controlli e
+      vengono azzerati offset/padding, lasciando solo il foglio A4. Test E2E
+      aggiornato con verifica sidebar attiva e `media print`.
+- [x] **Inserimento rapido predefinito in Aggiungi maglietta:** la creazione
+      parte sempre in modalità rapida (ignorando la vecchia preferenza
+      `localStorage`); il pulsante con il fulmine mostra/nasconde i campi completi.
+      La modifica di una scheda mostra sempre tutti i campi e non espone il toggle.
+      Aggiornato il test E2E mobile.
+- [x] **Squadre manuali con logo:** aggiunti `POST /api/meta/teams`, upload/
+      sostituzione/rimozione logo con Sharp, rendering delle squadre senza magliette
+      (`LEFT JOIN`), migrazione v2 additiva, backup/ripristino e pulizia orfani per
+      `uploads/teams/`, UI “Nuova squadra” e modale rinomina con logo.
+- [x] **Integrazione API-Football dalla UI:** chiave salvata lato server dalle
+      Impostazioni (non restituita dalle API né scritta nei log), verifica
+      connessione, ricerca squadre per nome (min. 3 caratteri), ricerca campionati,
+      import per campionato + stagione con anteprima, deduplicazione per ID stabile,
+      collegamento delle squadre manuali omonime e download locale dei loghi.
+      Gestiti errori di autenticazione, piano, quota, rete, timeout e risposte non
+      valide; nessun hotlink dei loghi. Test backend con server HTTP mock e test E2E
+      del flusso completo tramite mock locale.
+
+### 3.1 Qualità della vita e gestione collezione
+
+- [ ] Internazionalizzazione completa: dizionario inglese, selettore lingua e
+      migrazione delle stringhe inline.
+- [ ] Drag & drop nativo per riordinare fotografie e posizioni.
+- [ ] Modifica massiva dei campi residui, incluse misure, patch e tag.
+- [ ] Unione di schede duplicate, incluse regole esplicite per foto, relazioni,
+      storico e conflitti.
+- [ ] Filtri preimpostati per tag e patch con conteggi.
+- [ ] Esportazione PDF del catalogo o di una selezione.
+- [ ] Layout etichette personalizzabile (dimensioni, margini e logo).
+- [ ] Scansione QR tramite fotocamera con apertura diretta della scheda.
+- [ ] Backup pianificati con retention configurabile.
+- [ ] Pulizia controllata delle directory `*-pre-restore-*`, con protezioni per
+      non rimuovere dati recenti, unici o ancora necessari al rollback.
+
+### 3.2 Infrastruttura e affidabilità
+
+- [ ] Ridurre la dimensione dell'immagine con bundling backend (es. esbuild),
+      mantenendo moduli nativi e HEIC; misurare prima/dopo su ARM64 e AMD64.
+- [ ] Valutare un'immagine distroless come variante, includendo e testando
+      correttamente `libheif` e tutte le librerie native necessarie.
+- [ ] Rendere configurabile lo storage fotografico su percorso esterno/NAS,
+      mantenendo path sicuri, backup/restore coerenti e compatibilità con
+      installazioni esistenti.
+- [ ] Arricchire healthcheck con informazioni operative quali spazio disco e
+      stato backup, senza esporre dati sensibili o rendere l'healthcheck fragile.
+- [ ] Valutare metriche Prometheus opzionali e self-hosted, disattivate per
+      default e senza telemetria esterna.
+- [ ] Aggiungere una prova periodica di restore automatico su database
+      temporaneo, con isolamento, cleanup sicuro, limiti di risorse e allarme in
+      caso di errore.
+
+### 3.3 Consultazione e mobile
+
+- [ ] Cache offline in sola lettura delle schede visitate; definire scadenza,
+      invalidazione, protezione dei dati locali e comportamento logout/dispositivo
+      condiviso. Non introdurre sincronizzazione bidirezionale.
+- [ ] Condivisione opt-in di una scheda tramite link firmato temporaneo, senza
+      esporre l'intera app; definire revoca, scadenza, minimizzazione dei dati e
+      minacce prima di implementare.
+- [ ] Valutare QR firmati per consultazione senza login, con revisione di
+      sicurezza e scelta esplicita di quali campi/foto sono visibili.
+- [ ] Confronto affiancato di due magliette (misure e foto).
+- [ ] Timeline visuale della collezione.
+- [ ] Suggerimenti locali per completare campi basati sui dati esistenti, senza
+      AI esterna e senza sovrascrivere dati senza conferma.
+
+### 3.4 Regole di selezione e rilascio della 1.1
+
+- [ ] Ordinare le voci per valore d'uso, rischio, complessità e impatto sul target
+      ZimaOS; mantenere nel backlog quelle non selezionate.
+- [ ] Per ogni feature approvata definire scenario d'uso, criteri verificabili,
+      gestione errori, accessibilità/mobile e strategia di migrazione/rollback, se
+      coinvolge dati o configurazione.
+- [ ] Implementare una feature per volta, con test backend/frontend/E2E
+      appropriati e documentazione aggiornata.
+- [ ] Ripetere la verifica di rilascio e i test ZimaOS per la release candidata;
+      non assumere compatibilità solo perché la v1.0 funzionava.
+- [ ] Pubblicare la 1.1 solo dopo backup/restore verificati, note di rilascio,
+      versione immagine identificabile e prova di upgrade/rollback.
+
+### 3.5 App native standalone macOS e Windows (obiettivo futuro)
+
+**Visione:** KitVault come applicazione desktop nativa per macOS e Windows che
+salva tutti i dati in locale sul computer, **senza richiedere un server, Docker o
+connessione a Internet**. Non è un obiettivo della 1.1 ed è da approvare e
+progettare separatamente.
+
+- [ ] Valutare stack e packaging (es. Tauri o Electron con core condiviso) per
+      dimensione, sicurezza, integrazione con SQLite/Sharp nativi, accesso al
+      filesystem, aggiornamenti e firma del codice.
+- [ ] Condividere lo stesso modello dati e gli stessi servizi di dominio
+      (`shared`, migrazioni additive, ID permanenti, ricerca FTS5, foto su
+      filesystem, backup ZIP) senza forkare la logica di dominio.
+- [ ] Scegliere e documentare la directory dati persistente per piattaforma
+      (es. `Application Support` su macOS, `%LOCALAPPDATA%` su Windows), con
+      percorso visibile all'utente, backup facilitato e disinstallazione che
+      **non cancelli mai silenziosamente** database, foto o backup.
+- [ ] Login locale opzionale o assenza di login per un'app single-user desktop;
+      possibilità di importare direttamente un backup ZIP KitVault esistente.
+- [ ] Garanzie di integrità e crash-safety: SQLite WAL, transazioni, scrittura
+      atomica dei file, checkpoint, verifica all'avvio e recovery documentato.
+- [ ] Firma/notarizzazione macOS, installer Windows firmato, aggiornamenti opt-in
+      e verificati; nessuna telemetria, nessun crash reporting remoto.
+- [ ] Testare aggiornamenti dell'app con migrazioni, rollback documentato,
+      backup automatico consigliato e dataset da 5.000+ schede.
+
+### 3.6 Dati persistenti e privacy delle API (vincoli permanenti)
+
+**Dati persistenti — regole non negoziabili**
+
+- [ ] I dati dell'utente sono la priorità: nessuna cancellazione silenziosa,
+      nessun backup eliminato automaticamente senza retention esplicita e
+      verificata, sempre un pre-backup prima di restore/migrazioni rischiose.
+- [ ] Backup completi, ripristino validato e rollback documentato devono restare
+      compatibili tra server, app native e versioni future; rifiutare archivi con
+      schema più recente. Conservare l'integrità di `uploads/`, database e
+      configurazioni (inclusi loghi e foto posizioni).
+- [ ] Percorsi dati, formato backup, limiti (foto originali, upload, retention) e
+      procedura di emergenza devono essere documentati e testati.
+- [ ] Nessun dato in cache effimere o directory temporanee senza recupero; nessun
+      BLOB nel database; WAL e checkpoint gestiti correttamente.
+
+**Privacy delle API — regole non negoziabili**
+
+- [ ] Chiavi e segreti mai in log, risposte API, screenshot, issue o backup non
+      protetti. Sul server evitare/valutare di escludere i segreti dallo snapshot
+      DB (oggi la chiave API-Football è nel DB e quindi nei backup completi:
+      documentato e da migliorare quando possibile); nelle app native usare
+      Portachiavi macOS / Windows Credential Manager.
+- [ ] Ogni integrazione esterna è opt-in, disattivata per default, con elenco
+      esplicito degli host contattati, dei dati inviati e pulsante di revoca della
+      chiave. Nessuna chiamata in background, nessuna telemetria, nessun analytics.
+- [ ] Timeout, limiti di dimensione, allowlist dei domini, validazione risposte,
+      gestione errori/rate limit e redazione log per ogni provider.
+- [ ] Prima di qualunque invio esterno mostrare cosa verrà inviato e dove, e
+      consentire una modalità completamente offline.
+
+### 3.7 Riconoscimento fotografico con AI opzionale (obiettivo futuro)
+
+**Visione:** collegare API compatibili OpenAI (endpoint, modello e chiave
+configurabili dall'utente) **oppure** un piccolo modello AI eseguito in locale
+sul server/app standalone; scattando o caricando una foto, l'AI propone
+l'identificazione della maglietta e aiuta a catalogarla per anno/stagione, colori,
+squadra, brand/sponsor, tipologia, caratteristiche visibili, nome e numero del
+giocatore se presenti, patch e altri dettagli. L'approvazione del piano, la
+scelta del modello/provider e la strategia di privacy sono preliminari
+all'implementazione.
+
+- [ ] **Modalità esterna opt-in (API compatibili OpenAI):** l'utente configura
+      base URL, modello e chiave; nessuna richiesta parte finché non preme
+      esplicitamente “Analizza foto” e accetta l'informativa su host/dati inviati.
+- [ ] **Modalità locale:** modello di visione/OCR piccolo eseguito sul server o
+      dentro l'app nativa, con download separato e opt-in, checksum, requisiti
+      CPU/RAM/GPU dichiarati, fallback su CPU e piena funzionalità offline.
+- [ ] **Suggerimenti, non salvataggi automatici:** mostrare i campi proposti con
+      confidenza e fonte; l'utente rivede, corregge e conferma. Mai sovrascrivere
+      dati esistenti senza conferma esplicita; mantenere traccia se il campo è
+      stato accettato da un suggerimento AI.
+- [ ] **Cosa proporre:** anno/stagione, colori dominanti e secondari, squadra,
+      brand/sponsor, tipologia (home/away/third/…), nome e numero del giocatore se
+      leggibili, patch/testi visibili, condizioni stimate solo come suggerimento.
+- [ ] **Confini chiari:** l'AI non dichiara mai autenticità originale/copia né
+      valore di mercato come fatto; resta uno strumento di supporto alla
+      catalogazione con conferma umana.
+- [ ] **Privacy dell'immagine:** prima dell'invio esterno rimuovere EXIF/GPS e
+      ridimensionare la foto; inviare solo la foto selezionata, non l'intera
+      scheda o l'archivio; per il modello locale nessuna immagine esce dal
+      dispositivo. Log e cronologia non devono contenere segreti o immagini oltre
+      il necessario.
+- [ ] **Costi e robustezza:** limiti espliciti di richieste/costo per gli
+      endpoint esterni, rate limit, timeout, gestione errori, fallback e
+      disattivazione completa della funzione.
+- [ ] **Test e misurazioni:** provider finto nei test automatici, test con
+      immagini sintetiche per OCR/classificazione, verifica che non parta alcuna
+      chiamata con funzione spenta, nessuna chiave in log/risposte/backup,
+      impatto su immagine/app nativa e prestazioni su 5.000+ schede/dispositivi
+      senza GPU.
+
+## Registro progressi
+
+Aggiornare questa sezione a ogni sessione significativa.
+
+| Data       | Fase/attività                                        | Esito ed evidenza                                                                                                                                                                                                                                                                                                                                                                                                                                               | Blocco/decisione                                                                                                                                                                                  | Prossima azione                                                                                                                     |
+| ---------- | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | Check iniziale locale                                | Lint, typecheck e 55 test backend superati; E2E/build/Docker non ripetuti in questo check                                                                                                                                                                                                                                                                                                                                                                       | Profilo e accesso al target ZimaOS da confermare                                                                                                                                                  | Chiudere Fase 0, poi raccogliere profilo ZimaOS                                                                                     |
+| 2026-12-15 | Fase 0 — verifica locale                             | Lint, typecheck, 55/55 test backend, build di produzione e 15/15 E2E superati (Node v24.22.3, npm 11.19.1, macOS 27 arm64); E2E su `.e2e-data` isolato, `.data` intatto                                                                                                                                                                                                                                                                                         | Directory priva di `.git`: commit/tag non identificabili; test Docker eseguiti su Docker Desktop locale, non ZimaOS                                                                               | Ripetere la verifica su checkout Git pulito e congelare il candidato                                                                |
+| 2026-12-15 | Fase 0 — build e smoke Docker                        | Immagine `linux/arm64` `kitvault:smoke-20261215` (~355,9 MiB); container isolato UID/GID 1000; 20/20 verifiche superate (healthcheck `healthy`, setup token, sessione/logout, CSRF, CRUD/FTS/cestino, JPEG+HEIC, media protetti, backup/download/ripristino con restart, pre-backup conservato, persistenza dopo `docker restart`); nessun segreto nei log                                                                                                      | Provenienza da sorgenti puliti e profilo ZimaOS non verificati                                                                                                                                    | Raccogliere profilo ZimaOS (versione, architettura, Compose, percorso persistente, HTTPS) e autorizzazione per stack isolato        |
+| 2026-12-15 | Fase 1.1 — profilo target ZimaOS                     | Raccolto via SSH in sola lettura e salvato in `docs/ZIMAOS_TARGET.md`: ZimaCube, ZimaOS v1.8.1, `amd64`, i5-7400, 23 GiB RAM, 96 GB liberi su `/DATA`, Docker 27.5.1, KitVault non installato                                                                                                                                                                                                                                                                   | Target `amd64` (serve build dedicata); `docker compose`, `docker-compose` e `buildx` assenti; porta `3080` occupata; Tailscale/HTTPS assente; UID/GID host `999:1000` da allineare                | Decidere metodo di installazione, porta alternativa e HTTPS/VPN; poi preparare build `linux/amd64` e stack isolato                  |
+| 2026-12-15 | Fase 1.2 — build e smoke sul ZimaCube                | Sorgenti in `/DATA/AppData/KitVault/src` con impronta SHA-256 `518d9702…` identica al PC; immagine amd64 `kitvault:local` (`f99ab0c0…`, ~240,2 MiB) costruita sul target con legacy builder; Compose in `/DATA/AppData/KitVault/compose.yaml` (porta 3088, volume `/DATA/AppData/KitVault/data`); smoke isolato 19/19 con HEIC, backup/restore, restart e ricreazione; stack e dati sintetici rimossi                                                           | Compose non ancora importato dalla UI ZimaOS; chiave Buildx/Compose CLI assente; niente HTTPS (scelta LAN-only)                                                                                   | Importare `compose.yaml` dalla UI, avviare sullo stack definitivo e completare il setup da LAN; poi verificare UI e flussi Fase 1.3 |
+| 2026-12-16 | Fase 3.0 — correzioni UI e squadre/API-Football      | Route stampa dentro `AppShell` con sidebar anche in stampa (solo etichette su `media print`); inserimento rapido predefinito in creazione e modifica sempre completa; squadre manuali con logo, migrazione schema v2 e backup/ripristino; chiave API-Football da Impostazioni con verifica connessione, ricerca per nome o campionato+stagione, import idempotente e loghi locali. 69 test backend e 16 E2E verdi                                               | Distribuita sul ZimaCube il 16 dicembre 2026 (immagine `015ab9370484…`, schema v2 applicato, dati preservati, container healthy); chiave reale API-Football ancora da inserire e verificare in UI | Inserire la chiave reale nella UI, verificare connessione/import e completare i test utente sul target                              |
+| 2026-12-16 | Documentazione GitHub, screenshot e obiettivi futuri | README riorganizzato con obiettivo, privacy, anteprima, API-Football e roadmap; screenshot reali desktop/mobile in `docs/screenshots/`; `.github` (CI, Dependabot, template issue/PR), `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.gitattributes`; aggiornati ARCHITECTURE, DATABASE, API, DEPLOYMENT, PERFORMANCE, ROADMAP, AGENTS, TASKS. Aggiunti a PIANO: app native macOS/Windows locali, dati persistenti e privacy API, AI fotografica opzionale | App native e AI sono obiettivi futuri non implementati; preparazione repo GitHub locale, nessun push remoto effettuato                                                                            | Rivedere la documentazione, inizializzare/pubblicare il repository GitHub solo dopo approvazione dell'utente                        |
+
+### Note operative e decisioni
+
+- Annotare qui decisioni che cambiano l'ordine o il perimetro del piano,
+  indicando data, motivazione e approvazione.
+- Tenere separate le verifiche documentate storicamente da quelle rieseguite
+  nell'ambiente corrente.
+- **15 dicembre 2026:** percorsi persistenti ZimaOS allineati a
+  `/DATA/AppData/KitVault/data` in `.env.example`, `README.md` e
+  `docs/DEPLOYMENT.md` per coerenza con le istruzioni di installazione; nessuna
+  procedura ZimaOS è stata dichiarata verificata in questa sessione.
+- **15 dicembre 2026 — preparazione ZimaCube:** sorgenti, immagine `amd64`,
+  Compose e directory dati pronti sul target; smoke isolato e persistenza
+  superati. L'installazione definitiva resta da avviare dalla UI ZimaOS; la
+  validazione completa del dispositivo non è ancora dichiarata.
+- **16 dicembre 2026 — correzioni post-test:** implementate le richieste emerse
+  dai test (sidebar in stampa etichette, inserimento rapido predefinito,
+  squadre manuali con logo, integrazione API-Football con chiave in UI e verifica
+  connessione). La chiave è salvata nel database locale: i backup completi che
+  la contengono vanno protetti. Lo stack sul ZimaCube è stato aggiornato con la
+  nuova immagine (`015ab9370484…`, schema v2, dati preservati), portando
+  l'immagine locale `amd64` a ~240 MiB; resta da inserire e provare la chiave
+  API-Football reale dalla UI e ripetere i test utente sul target.
+- **16 dicembre 2026 — preparazione GitHub e visione futura:** aggiunta la
+  galleria screenshot, i file di repository GitHub e la documentazione completa;
+  pianificati come obiettivi futuri (non implementati) le app native standalone
+  macOS/Windows con dati locali, le regole permanenti su persistenza/privacy API
+  e il riconoscimento fotografico opzionale con API compatibili OpenAI o modello
+  locale. Repository Git locale inizializzato su branch `main` con commit
+  iniziale; nessun remote aggiunto, nessun push o pubblicazione remota.

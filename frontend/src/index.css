@@ -1,0 +1,142 @@
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/sora/index.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --c-canvas: 243 241 234;
+  --c-surface: 249 248 243;
+  --c-card: 253 252 249;
+  --c-ink: 22 34 27;
+  --c-muted: 104 116 108;
+  --c-line: 226 224 214;
+  --c-accent: 11 107 69;
+  --c-accent-ink: 255 255 255;
+  --c-accent-soft: 226 241 233;
+  --c-danger: 178 58 45;
+  --c-warning: 169 111 26;
+  color-scheme: light;
+}
+
+.dark {
+  --c-canvas: 10 14 12;
+  --c-surface: 15 21 17;
+  --c-card: 19 26 21;
+  --c-ink: 237 243 238;
+  --c-muted: 152 164 156;
+  --c-line: 42 53 45;
+  --c-accent: 72 214 156;
+  --c-accent-ink: 5 19 12;
+  --c-accent-soft: 22 47 35;
+  --c-danger: 244 128 112;
+  --c-warning: 232 180 92;
+  color-scheme: dark;
+}
+
+@layer base {
+  * {
+    border-color: rgb(var(--c-line));
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+    min-height: 100%;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+  ::selection {
+    background: rgb(var(--c-accent) / 0.22);
+  }
+  h1,
+  h2,
+  h3,
+  .font-display {
+    font-family: 'Sora Variable', 'Sora', system-ui, sans-serif;
+    letter-spacing: -0.02em;
+  }
+  a {
+    @apply outline-none;
+  }
+  button,
+  a,
+  input,
+  select,
+  textarea {
+    -webkit-tap-highlight-color: transparent;
+  }
+  :focus-visible {
+    outline: 2px solid rgb(var(--c-accent));
+    outline-offset: 2px;
+  }
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .kv-container {
+    @apply mx-auto w-full max-w-[1560px] px-4 sm:px-6 lg:px-8;
+  }
+  .card {
+    @apply rounded-2xl border border-line bg-card shadow-soft;
+  }
+  .input {
+    @apply w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink placeholder:text-muted/70 transition focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/15 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .label {
+    @apply mb-1.5 block text-[13px] font-medium text-ink;
+  }
+  .hint {
+    @apply mt-1 text-xs leading-relaxed text-muted;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] font-medium text-muted;
+  }
+  .section-title {
+    @apply font-display text-[15px] font-semibold tracking-tight text-ink;
+  }
+  .hide-scrollbar {
+    scrollbar-width: none;
+  }
+  .hide-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-line/50;
+  }
+  .skeleton::after {
+    content: '';
+    @apply absolute inset-0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(var(--c-card) / 0.65), transparent);
+    animation: shimmer 1.6s infinite;
+  }
+  .prose-note {
+    @apply whitespace-pre-wrap text-sm leading-7 text-ink/90;
+  }
+  .safe-bottom {
+    padding-bottom: max(env(safe-area-inset-bottom), 0px);
+  }
+  .safe-top {
+    padding-top: max(env(safe-area-inset-top), 0px);
+  }
+}
+
+@media print {
+  body {
+    background: white !important;
+  }
+}

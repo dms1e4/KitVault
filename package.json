@@ -1,0 +1,45 @@
+{
+  "name": "kitvault",
+  "version": "1.0.0",
+  "private": true,
+  "description": "KitVault — gestore self-hosted di collezioni di magliette da calcio",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "npm run build -w @kitvault/shared && concurrently -k -n api,web -c green,cyan \"npm run dev -w @kitvault/backend\" \"npm run dev -w @kitvault/frontend\"",
+    "dev:api": "npm run dev -w @kitvault/backend",
+    "dev:web": "npm run dev -w @kitvault/frontend",
+    "build": "npm run build -w @kitvault/shared && npm run build -w @kitvault/backend && npm run build -w @kitvault/frontend",
+    "start": "npm run start -w @kitvault/backend",
+    "typecheck": "npm run typecheck -w @kitvault/shared && npm run typecheck -w @kitvault/backend && npm run typecheck -w @kitvault/frontend",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "npm run test -w @kitvault/backend",
+    "test:e2e": "npm run build && playwright test",
+    "e2e:server": "node tests/e2e/server.mjs",
+    "test:all": "npm run test && npm run test:e2e",
+    "seed": "npm run seed -w @kitvault/backend --",
+    "bench": "npm run bench -w @kitvault/backend --",
+    "icons": "node scripts/generate-icons.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.1",
+    "@playwright/test": "^1.56.1",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.1",
+    "eslint-plugin-react-hooks": "^7.0.1",
+    "eslint-plugin-react-refresh": "^0.4.24",
+    "globals": "^16.5.0",
+    "prettier": "^3.6.2",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.4"
+  }
+}
