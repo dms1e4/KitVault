@@ -566,6 +566,145 @@ autenticazione/CSRF/backup; test privacy dedicati verdi e verbali ripetibili
 allegati in `PIANO.md`. La review del 16 dicembre 2026 è solo il punto di
 partenza: non dichiarare “privacy completa” finché i rimedi non sono verificati.
 
+## Fase 4 — Audit del programma futuro e ordine di esecuzione (16 dicembre 2026)
+
+### 4.1 Esito dell'audit documentale
+
+Perimetro: `PIANO.md`, `README.md`, `docs/ROADMAP.md`, `docs/ARCHITECTURE.md`,
+`SECURITY.md`, `docs/DEPLOYMENT.md`, `docs/ZIMAOS_TARGET.md`, `TASKS.md` e
+`AGENTS.md`. È un audit del **programma dichiarato nei documenti**, non una nuova
+review del codice né un penetration test.
+
+- Gli obiettivi futuri di README, ROADMAP e PIANO sono coerenti con i principi
+  local-first, privacy, dati persistenti e nessuna dipendenza cloud obbligatoria.
+- PIANO raggruppava sotto “Fase 3 / 1.1” anche voci che ROADMAP classifica come
+  1.2 e 1.3: l'ordine operativo è stato normalizzato in ondate distinte
+  (1.1 qualità della vita, 1.2 infrastruttura, 1.3 consultazione/mobile,
+  2.0 app native, 2.1 privacy permanente, 2.2 AI opzionale).
+- La voce §3.1 “pulizia controllata delle directory `*-pre-restore-*`” è coperta
+  dal finding privacy F6 (#13): non è stata creata una issue duplicata.
+- Le attività di §3.4 (criteri, una feature per volta, verifica release,
+  backup/rollback, pubblicazione) sono tradotte nel gate verificabile #47 per la
+  1.1; lo stesso schema va applicato manualmente alle ondate 1.2, 1.3 e 2.x.
+- Le funzionalità che espongono dati, automatizzano backup o aggiungono
+  integrazioni/AI dipendono esplicitamente dai finding privacy pertinenti
+  (#8–#16). Nessuna issue futura può partire se una dipendenza dichiarata è
+  ancora aperta.
+- Tutte le 40 issue aperte (#8–#16 privacy e #17–#47 obiettivi futuri) hanno in
+  testa la sezione **“Controllo dipendenze obbligatorio”** con `Dipende da` e
+  l'istruzione per l'agente di verificare le dipendenze prima di iniziare.
+- Etichette create/usate per organizzare il backlog: `roadmap`, `ux`,
+  `infrastructure`, `mobile`, `native`, `ai`, `security`, `release`, `privacy`,
+  `enhancement`, `documentation`.
+- L'audit non modifica lo stato dei finding privacy: F1–F9 restano aperti e non
+  rimediati finché le rispettive issue non sono chiuse con test ed evidenze.
+
+### 4.2 Mappa obiettivi → issue e ordine di esecuzione
+
+**Blocco 0 — Privacy baseline (da completare per primo)**
+
+1. #8 — F1 permessi restrittivi su database, upload e backup
+2. #9 — F2 protezione chiave API-Football in DB, backup e configurazione
+3. #10 — F3 pulizia cache media PWA al logout
+4. #11 — F4 minimizzazione IP/query nei log
+5. #12 — F5 EXIF/GPS negli originali fotografici
+6. #13 — F6 retention per backup e copie pre-restore (copre anche la pulizia
+   `*-pre-restore-*` di §3.1)
+7. #14 — F7 `TRUST_PROXY=false` di default e forwarded header
+8. #15 — F8 hardening chiamate API-Football
+9. #16 — F9 retention e pulizia sessioni scadute
+
+Regola: avviare prima #8→#11, poi #12→#16. Le funzionalità sotto possono essere
+pianificate in parallelo solo se non dipendono da finding ancora aperti; nessuna
+release 1.1 senza Blocco 0 chiuso.
+
+**Ondata 1 — Release 1.1: qualità della vita**
+
+1. #17 — Internazionalizzazione completa (cross-cutting: avviare presto, prima
+   delle nuove schermate; nessuna dipendenza bloccante)
+2. #18 — Filtri preimpostati tag/patch (nessuna dipendenza)
+3. #19 — Drag & drop foto/posizioni (nessuna dipendenza)
+4. #20 — Layout etichette personalizzabile (nessuna dipendenza)
+5. #23 — Modifica massiva campi residui (nessuna dipendenza)
+6. #24 — Unione schede duplicate (nessuna dipendenza)
+7. #25 — Esportazione PDF catalogo/selezione (nessuna dipendenza)
+8. #26 — Scansione QR con fotocamera (nessuna dipendenza; richiede HTTPS sul
+   dispositivo per la fotocamera)
+9. #34 — Backup pianificati con retention (#9, #13)
+10. #47 — Gate release 1.1: dipende da #8–#16 e da #17, #18, #19, #20, #23,
+    #24, #25, #26, #34. Non chiudere il gate con dipendenze aperte.
+
+**Ondata 2 — Release 1.2: infrastruttura e affidabilità**
+
+1. #28 — Bundling backend e misure ARM64/AMD64 (nessuna dipendenza)
+2. #29 — Variante distroless (nessuna dipendenza bloccante; confronto consigliato
+   dopo #28)
+3. #30 — Storage fotografico esterno/NAS (#8)
+4. #31 — Healthcheck arricchito (nessuna dipendenza)
+5. #32 — Metriche Prometheus opzionali (nessuna dipendenza)
+6. #33 — Test periodico automatico di restore (#8, #13)
+
+**Ondata 3 — Release 1.3: consultazione e mobile**
+
+1. #21 — Confronto affiancato di due magliette (nessuna dipendenza)
+2. #22 — Timeline visuale della collezione (nessuna dipendenza)
+3. #27 — Suggerimenti locali di completamento campi (nessuna dipendenza; prima
+   dell'AI per riusare il pattern di conferma umana)
+4. #35 — Cache offline in sola lettura (#10)
+5. #36 — Condivisione opt-in con link firmato temporaneo (#8, #9, #10, #11, #12)
+6. #37 — QR firmati per consultazione senza login (#36, #9, #11, #12)
+
+**Ondata 4 — Release 2.0: app native standalone macOS/Windows**
+
+1. #38 — Scelta stack e core condiviso (#8, #9)
+2. #39 — Storage locale persistente, backup/import e ciclo di vita dati (#38,
+   #8, #12, #13)
+3. #40 — Integrità, crash-safety, migrazioni/rollback e test 5.000+ schede
+   (#38, #39)
+4. #41 — Packaging firmato, notarizzazione macOS, installer Windows e
+   aggiornamenti opt-in (#38; può procedere in parallelo dopo #38)
+
+**Ondata 5 — Release 2.1: privacy e dati persistenti**
+
+- Riferimento permanente: §3.6 e finding #8–#16. Ogni nuova funzionalità (native,
+  AI, condivisione, storage esterno) deve rispettare i criteri privacy e
+  aggiungere dipendenze esplicite se tocca segreti, backup, log, cache o dati
+  persistenti.
+
+**Ondata 6 — Release 2.2: riconoscimento fotografico con AI opzionale**
+
+1. #42 — Design privacy-first e scelta provider/modello (#8, #9, #11, #12, #15)
+2. #43 — Modalità esterna API compatibili OpenAI (#42, #9, #11, #12, #15)
+3. #44 — Modello locale piccolo (#42; può procedere in parallelo a #43 dopo #42)
+4. #45 — UI analisi foto, revisione suggerimenti e conferma umana (#42, #43, #44)
+5. #46 — Test privacy, sicurezza e prestazioni AI (#42, #43, #44, #45; va
+   alimentata durante tutto il lavoro, non solo alla fine)
+
+### 4.3 Come proseguire
+
+1. Aprire le issue nell'ordine sopra e partire dal **Blocco 0** (#8→#16).
+2. Per ogni issue, **prima di qualsiasi analisi o modifica**, controllare su
+   GitHub lo stato di tutte le issue in `Dipende da` e delle loro dipendenze
+   (`gh issue view <numero> --json state,title`). Se una dipendenza è aperta o
+   non verificata, fermarsi, commentare la issue e non implementare.
+3. Una feature per volta: leggere `AGENTS.md`, `PIANO.md` e la documentazione
+   pertinente, implementare backend/frontend/test/documentazione, eseguire
+   `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` (se UI,
+   PWA, auth o flussi principali) e `npm run build`.
+4. Aggiornare il Registro progressi e la checkbox/issue solo con evidenze
+   ripetibili; registrare data, ambiente, esiti, blocchi e decisioni. Non
+   inserire credenziali, chiavi o dati reali in issue, log o screenshot.
+5. Non eseguire push, deploy o pubblicazioni remote senza autorizzazione
+   esplicita. Non chiudere il gate #47 (o i gate equivalenti delle ondate
+   successive) con dipendenze ancora aperte.
+6. Se il perimetro cambia, aggiornare prima questo piano e le dipendenze delle
+   issue, poi riprendere dall'ordine aggiornato.
+
+**Criterio di uscita dell'audit:** tutte le issue hanno etichette, dipendenze
+esplicite e intestazione di controllo; l'ordine è registrato qui; ogni release
+futura parte solo dopo la chiusura delle dipendenze e con verifica privacy,
+backup/restore e rollback documentati.
+
 ## Registro progressi
 
 Aggiornare questa sezione a ogni sessione significativa.
@@ -580,6 +719,7 @@ Aggiornare questa sezione a ogni sessione significativa.
 | 2026-12-16 | Fase 3.0 — correzioni UI e squadre/API-Football      | Route stampa dentro `AppShell` con sidebar anche in stampa (solo etichette su `media print`); inserimento rapido predefinito in creazione e modifica sempre completa; squadre manuali con logo, migrazione schema v2 e backup/ripristino; chiave API-Football da Impostazioni con verifica connessione, ricerca per nome o campionato+stagione, import idempotente e loghi locali. 69 test backend e 16 E2E verdi                                               | Distribuita sul ZimaCube il 16 dicembre 2026 (immagine `015ab9370484…`, schema v2 applicato, dati preservati, container healthy); chiave reale API-Football ancora da inserire e verificare in UI | Inserire la chiave reale nella UI, verificare connessione/import e completare i test utente sul target                              |
 | 2026-12-16 | Documentazione GitHub, screenshot e obiettivi futuri | README riorganizzato con obiettivo, privacy, anteprima, API-Football e roadmap; screenshot reali desktop/mobile in `docs/screenshots/`; `.github` (CI, Dependabot, template issue/PR), `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.gitattributes`; aggiornati ARCHITECTURE, DATABASE, API, DEPLOYMENT, PERFORMANCE, ROADMAP, AGENTS, TASKS. Aggiunti a PIANO: app native macOS/Windows locali, dati persistenti e privacy API, AI fotografica opzionale | App native e AI sono obiettivi futuri non implementati; preparazione repo GitHub locale, nessun push remoto effettuato                                                                            | Rivedere la documentazione, inizializzare/pubblicare il repository GitHub solo dopo approvazione dell'utente                        |
 | 2026-12-16 | Review privacy totale                                | Code review statica di backend, frontend/PWA, service worker, backup, deploy e API-Football: 9 finding aperti F1–F9 (permessi dati, chiave in DB/backup, cache media PWA, log IP/query, EXIF originali, retention copie, trust proxy, hardening API-Football, sessioni). Punti solidi: auth/scrypt, CSRF, query parametrizzate, path/zip validation, CSP, nessuna telemetria, chiamate API solo server-side e chiave non esposta dalle API                      | Finding aperti e non rimediati; priorità F1–F4 prima di chiudere la fase privacy; issue GitHub create per la remediation                                                                          | Implementare i rimedi in §3.8 con test dedicati e verifica su ZimaOS; aggiornare documentazione e registro                          |
+| 2026-12-16 | Audit programma futuro e issue GitHub                | Audit dei documenti: allineate le ondate 1.1/1.2/1.3/2.0/2.1/2.2, eliminato duplicato pulizia pre-restore (già F6 #13), definite dipendenze esplicite. Create 31 nuove issue #17–#47 con etichette `roadmap` e di area; aggiornate #8–#16 con intestazione obbligatoria “Controllo dipendenze”. Aggiunta in PIANO la mappa obiettivi→issue e l'ordine di esecuzione                                                                                             | Il programma futuro resta non implementato; tutte le 40 issue sono aperte. La sequenza parte dal Blocco 0 privacy (#8→#16) e prosegue per ondate fino ai gate di release                          | Iniziare da #8–#11 (F1–F4), poi #12–#16; per ogni issue verificare prima le dipendenze dichiarate e seguire §4.3                    |
 
 ### Note operative e decisioni
 
@@ -618,3 +758,11 @@ Aggiornare questa sezione a ogni sessione significativa.
   cache media PWA, log IP/query, EXIF originali, retention copie, trust proxy,
   hardening API-Football e sessioni. La remediation è tracciata in §3.8 e nelle
   issue GitHub; nessun rimedio è dichiarato chiuso finché non testato.
+- **16 dicembre 2026 — audit del programma futuro:** verificati PIANO, README,
+  ROADMAP, ARCHITECTURE, SECURITY, DEPLOYMENT, ZIMAOS_TARGET, TASKS e AGENTS.
+  Gli obiettivi futuri sono stati trasformati in 31 issue GitHub (#17–#47) con
+  etichette di area, criteri di accettazione, test e dipendenze esplicite;
+  #8–#16 e tutte le nuove issue hanno in testa l'obbligo di controllo delle
+  dipendenze. L'ordine di esecuzione (Blocco 0 privacy → ondate 1.1, 1.2, 1.3,
+  2.0, 2.1, 2.2) e la procedura sono in §4. Nessuna funzionalità futura è stata
+  implementata in questa sessione.
