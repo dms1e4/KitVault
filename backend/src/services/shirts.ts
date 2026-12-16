@@ -876,8 +876,6 @@ export function duplicateShirt(db: Db, config: { uploadsDir: string }, id: numbe
         originalExt = ext;
         const oldFile = path.join(sourceDir, `${photoFilenameFromUrl(photo.displayUrl)}-original.${ext}`);
         if (fs.existsSync(oldFile)) copyPrivateFile(oldFile, path.join(dir, `${newFilename}-original.${ext}`));
-      } else {
-        originalExt = null;
       }
       db.prepare(
         `INSERT INTO photos (shirt_id, filename, original_filename, mime_type, width, height, size_bytes, kind, sort_order, is_primary, rotation, has_original, original_ext, created_at)

@@ -131,7 +131,7 @@ async function providerRequest(config: FootballConfig, apiKey: string, path: str
     REQUEST_TIMEOUT_MS,
   );
   if (response.status === 204) return { errors: [], response: [] };
-  let payload: unknown = null;
+  let payload: unknown;
   try {
     payload = await response.json();
   } catch {
