@@ -1,4 +1,4 @@
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Transform } from 'node:stream';
@@ -43,7 +43,7 @@ export async function createBackup(db: Db, config: AppConfig, destination?: stri
   try {
     await db.backup(tempDbPath);
     secureDatabaseFiles(tempDbPath);
-    const archive = archiver('zip', { zlib: { level: 6 } });
+    const archive = new ZipArchive({ zlib: { level: 6 } });
     const output = createPrivateWriteStream(zipPath);
     const done = new Promise<void>((resolve, reject) => {
       output.on('close', () => resolve());
