@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import archiver from 'archiver';
+import { ZipArchive } from 'archiver';
 import unzipper from 'unzipper';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -206,7 +206,7 @@ describe('backup e ripristino', () => {
     const zipPath = path.join(ctx.config.tmpDir, 'invalid.zip');
     fs.mkdirSync(ctx.config.tmpDir, { recursive: true });
     const output = fs.createWriteStream(zipPath);
-    const archive = archiver('zip');
+    const archive = new ZipArchive();
     const done = new Promise<void>((resolve, reject) => {
       output.on('close', () => resolve());
       archive.on('error', reject);
