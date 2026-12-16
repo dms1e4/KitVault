@@ -40,6 +40,7 @@ Queste voci non sono implementate e non devono essere considerate promesse. Sono
 - [ ] Scansione QR interna tramite fotocamera con apertura diretta della scheda.
 - [ ] Backup pianificati (cron interno) con retention configurabile.
 - [ ] Pulizia automatica controllata delle directory `*-pre-restore-*`, con protezioni per dati recenti, unici o ancora necessari al rollback.
+- [ ] Eliminazione chiara e immediata delle squadre aggiunte manualmente o importate da API-Football, con conferma esplicita, gestione delle magliette collegate e rimozione del logo (issue [#51](https://github.com/dms1e4/KitVault/issues/51)).
 
 ### 1.2 — infrastruttura e affidabilità
 

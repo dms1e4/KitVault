@@ -137,6 +137,10 @@
 - [x] `@eslint/js` 9.39.5 → 10.0.1 con peer `eslint` aggiornato da 9.39.5 a 10.17.0; corretti i nuovi errori raccomandati ESLint 10 (`cause` sugli errori rilanciati in permessi/segreto, rimozione di assegnazioni ridondanti in API-Football, import/export e duplicazione magliette).
 - [x] Tutte le 7 PR Dependabot verificate e unite; dopo `npm ci` su `main`: lint, typecheck, 82/82 test backend, build di produzione e 18/18 E2E verdi.
 
+## Remediation advisory dipendenze (16 dicembre 2026) — APERTA
+
+- [ ] Issue [#50](https://github.com/dms1e4/KitVault/issues/50): `npm audit` sul commit `35e4ff4` segnala 14 advisory (3 critical, 3 high, 8 moderate); `npm audit --omit=dev` 9 (1 critical, 3 high, 5 moderate). Rimedi, pacchetti interessati e criteri di chiusura in `PIANO.md` §3.10. Nessun aggiornamento forzato applicato; non usare `npm audit fix --force`. Aggiornare `SECURITY.md`, `PIANO.md`, `TASKS.md`, `AGENTS.md`, `CHANGELOG.md` e testi di deploy pertinenti dopo la verifica.
+
 ## Correzioni e decisioni rilevanti
 
 - ID maglietta: colonna generata SQLite, niente contatore separato; gli ID non vengono riusati.
@@ -173,6 +177,7 @@
 - Ridurre l'immagine Docker ARM64 sotto 300 MB (bundling/distroless) mantenendo HEIC; la build amd64 ZimaOS è già ~240 MiB.
 - Internazionalizzazione inglese completa delle stringhe residue.
 - Backup pianificati e retention automatica.
+- Eliminazione chiara e immediata delle squadre già aggiunte (manuali o importate da API-Football), con conferma esplicita e magliette collegate preservate senza squadra (issue [#51](https://github.com/dms1e4/KitVault/issues/51)).
 - Drag & drop nativo per foto/posizioni.
 - Eventuale cache offline in sola lettura.
 - Vedi `docs/ROADMAP.md` e `PIANO.md` per il dettaglio.

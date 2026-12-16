@@ -40,3 +40,9 @@ Usa **Security → Report a vulnerability** (GitHub Security Advisory privato) n
 ## Dipendenze e segnalazioni automatiche
 
 Il repository esegue lint, typecheck, test backend, build ed E2E in CI e mantiene gli aggiornamenti delle dipendenze tramite Dependabot. Le dipendenze di runtime sono minime; Sharp e better-sqlite3 includono moduli nativi.
+
+### Stato advisory (16 dicembre 2026)
+
+L'audit `npm audit` sul commit `35e4ff4` di `main` segnala **14 advisory** (3 critical, 3 high, 8 moderate); limitato alle dipendenze runtime (`npm audit --omit=dev`) sono **9** (1 critical, 3 high, 5 moderate). Interessano tra le altre `@fastify/static`, `sharp`, `zod`, `csv-parse`, `archiver`, `cross-spawn`, `glob`/`minimatch`/`readdir-glob` a runtime e `vitest`/`tinypool`/`@vitest/mocker`, `vite-plugin-pwa`/`workbox-build` negli strumenti di sviluppo. La remediation è tracciata nella issue [#50](https://github.com/dms1e4/KitVault/issues/50) e in `PIANO.md` §3.10.
+
+Non eseguire `npm audit fix --force` né downgrade non verificati: aggiornamenti e override vanno testati su backup/ripristino, import/export, foto/HEIC/EXIF, validazione Zod, PWA e, se cambiano moduli nativi o static, sull'immagine Docker. Finché la issue #50 non è chiusa, mantieni KitVault sulla rete locale fidata e non esporlo direttamente a Internet; segnala eventuali vulnerabilità specifiche dell'app con il canale privato descritto sopra.

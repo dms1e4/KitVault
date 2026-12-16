@@ -187,8 +187,17 @@ npm run build
   logout/cambio password/401; test automatici verdi, verifica manuale sul target
   ZimaOS da registrare. Su dispositivi condivisi può servire pulire i dati del
   sito/browser.
-- Preparazione GitHub locale: file `.github/`, `CONTRIBUTING.md`, `SECURITY.md`,
-  `CHANGELOG.md`; nessun push remoto effettuato.
+- Preparazione GitHub: workflow CI, Dependabot, template issue/PR,
+  `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`; repository attivo su
+  GitHub (`origin`) con push e merge gestiti su autorizzazione dell'utente.
+- **Advisory dipendenze npm aperti (issue #50, 16 dicembre 2026):**
+  `npm audit` sul commit `35e4ff4` segnala 14 advisory (3 critical, 3 high,
+  8 moderate); `npm audit --omit=dev` 9 (1 critical, 3 high, 5 moderate) su
+  dipendenze runtime come `@fastify/static`, `sharp`, `zod`, `csv-parse`,
+  `archiver`, `cross-spawn`, `glob`/`minimatch`/`readdir-glob`. Remediation,
+  piano e criteri in `PIANO.md` §3.10 e nella issue #50; non usare
+  `npm audit fix --force` né downgrade non verificati. Da valutare prima
+  della prossima release.
 
 ## Prima di implementare una nuova feature
 

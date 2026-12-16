@@ -28,6 +28,10 @@ Tutte le modifiche rilevanti sono documentate qui. Il formato segue [Keep a Chan
 - Cache PWA dei media rimossa su logout, sessione scaduta (401) e cambio password tramite `caches.delete` e messaggio al service worker; i media protetti usano `Cache-Control: private, no-store`, gli originali sono esclusi dalla cache del service worker e logout/cambio password/401 inviano `Clear-Site-Data: "cache"`. Documentato il comportamento su dispositivi condivisi.
 - Log richiesta minimizzati: `LOG_LEVEL` predefinito `warn` (nessun log delle richieste normali); a `info`/`debug` vengono registrati solo metodo, path senza query, stato e durata, senza IP/porta remota, header, body o risposte. Redazione wildcard di tutti gli header (`x-setup-token`, `x-csrf-token`, `x-apisports-key` e futuri) e dei campi `password`/`token`/`apiFootballKey`; retention Docker `json-file` `10m` × 3 documentata, nessun log in `/data` o backup.
 
+### Sicurezza
+
+- Tracciati nella issue [#50](https://github.com/dms1e4/KitVault/issues/50) gli advisory npm rilevati su dipendenze esistenti (`npm audit`: 14 totali, 9 runtime con `--omit=dev`; dettagli e piano in `PIANO.md` §3.10). Remediation da pianificare e verificare; nessun `npm audit fix --force` eseguito.
+
 ### Dipendenze e CI
 
 - CI GitHub: `npm run typecheck` e `npm test` compilano prima `@kitvault/shared`; il workflow compila esplicitamente il pacchetto condiviso e il selettore E2E del dettaglio è limitato al breadcrumb `Percorso`/tabella per evitare ambiguità strict mode.

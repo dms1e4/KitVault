@@ -282,6 +282,16 @@ e verifica di regressione.
 - [ ] Backup pianificati con retention configurabile.
 - [ ] Pulizia controllata delle directory `*-pre-restore-*`, con protezioni per
       non rimuovere dati recenti, unici o ancora necessari al rollback.
+- [ ] **Eliminazione delle squadre già aggiunte, manuali o importate da
+      API-Football (issue [#51](https://github.com/dms1e4/KitVault/issues/51)):**
+      dalla pagina Squadre ogni squadra esistente deve poter essere eliminata in
+      modo chiaro e immediato, con azione visibile anche su mobile (non solo su
+      hover o in menu nascosti), conferma esplicita e rimozione immediata
+      dall'elenco. Le magliette collegate non vengono eliminate ma restano senza
+      squadra (`shirts.team_id` → `NULL`, FTS risincronizzato) e il logo viene
+      rimosso da `uploads/teams/`; l'operazione vale sia per le squadre manuali
+      sia per quelle importate da API-Football. Verifica del 16 dicembre 2026:
+      funzione non presente nel codice e non pianificata nelle issue esistenti.
 
 ### 3.2 Infrastruttura e affidabilità
 
@@ -678,6 +688,24 @@ partenza: non dichiarare “privacy completa” finché i rimedi non sono verifi
       validi già in URL e aggiungere test backend + E2E; aggiornare UI/i18n,
       docs API e questo piano.
 
+### 3.10 Remediation advisory dipendenze (16 dicembre 2026)
+
+- [ ] **A1 — Advisory npm su dipendenze esistenti (issue
+      [#50](https://github.com/dms1e4/KitVault/issues/50)):** l’audit del
+      16 dicembre 2026 sul commit `35e4ff4` di `main` rileva 14 advisory npm
+      (3 critical, 3 high, 8 moderate); limitato alle dipendenze runtime
+      (`npm audit --omit=dev`) sono 9 (1 critical, 3 high, 5 moderate).
+      Interessano `@fastify/static`, `sharp`, `zod`, `csv-parse`, `archiver`,
+      `cross-spawn`, `glob`/`minimatch`/`readdir-glob` a runtime e `vitest`,
+      `tinypool`, `@vitest/mocker`, `vite-plugin-pwa`/`workbox-build` negli
+      strumenti di sviluppo. Rimedio: aggiornamenti mirati e verificati (tra cui
+      le migrazioni major `zod` 4.6.7, `csv-parse` 7.0.3, `vitest` 5.1.2,
+      `sharp` 0.35.6, `@fastify/static` 11.0.0), senza `npm audit fix --force`
+      né downgrade non verificati; test backend/E2E, Docker/HEIC se cambiano
+      moduli nativi o static, report `npm audit` finale e aggiornamento della
+      documentazione. Dettagli e criteri di chiusura nella issue #50; nessuna
+      remediation è stata applicata in questa sessione.
+
 ## Fase 4 — Audit del programma futuro e ordine di esecuzione (16 dicembre 2026)
 
 ### 4.1 Esito dell'audit documentale
@@ -736,6 +764,13 @@ review del codice né un penetration test.
 Regola: avviare prima #8→#11, poi #12→#16. Le funzionalità sotto possono essere
 pianificate in parallelo solo se non dipendono da finding ancora aperti; nessuna
 release 1.1 senza Blocco 0 chiuso.
+
+**Blocco sicurezza dipendenze**
+
+- #50 — Remediation degli advisory npm su dipendenze esistenti — **aperta il 16
+  dicembre 2026** (audit runtime: 9 advisory; completo: 14). Da pianificare e
+  completare prima della prossima release; non blocca la verifica manuale F4
+  (#11) sul target ZimaOS.
 
 **Ondata 1 — Release 1.1: qualità della vita**
 
@@ -849,6 +884,8 @@ Aggiornare questa sezione a ogni sessione significativa.
 | 2026-12-16 | Privacy F4 (#11) — log privacy                       | Controllo dipendenze: nessuna dipendenza bloccante, ordine di `PIANO.md` invariato. Default `LOG_LEVEL=warn`; serializer richiesta con solo metodo/path senza query, niente IP/porta/header/body; serializer error senza header/body; redazione wildcard di tutti gli header e di `password`/`token`/`apiFootballKey`; retention e accesso documentati in SECURITY, DEPLOYMENT, README, ARCHITECTURE e PIANO. Aggiunti 4 test in `backend/test/logging.test.ts` (default prudente, warn senza log richiesta, info sanitizzato, redazione header futuri); lint, typecheck, 82/82 test backend (10 file), build ed E2E superati | Test automatici verdi; verifica manuale sul target ZimaOS non eseguita in questa sessione, #11 aperta fino alla registrazione sul target                                                                                                                                  | Registrare la verifica manuale sul target ZimaOS e chiudere #11; poi proseguire con #12 (F5)                                                           |
 | 2026-12-16 | CI GitHub — indagine run falliti e rimedi            | Tutti i run CI fallivano dal commit iniziale, incluso l'ultimo su `main` (#49841644027), per due cause: (1) job quality, `npm run typecheck` non trovava `@kitvault/shared` perché `shared/dist` non esiste su checkout pulito; anche `npm test` isolato dipendeva da `dist`; (2) job E2E, `desktop.spec.ts` falliva in strict mode sul dettaglio perché `getByText('KIT-0022')` trovava sia breadcrumb sia badge. Rimedi: build prerequisito `@kitvault/shared` in `package.json` per `typecheck` e `test` e step esplicito in `.github/workflows/ci.yml`; selettore tabella limitato alla tabella e codice del dettaglio limitato a `Percorso`. Verifica locale dopo rimozione di `shared/dist`, `backend/dist` e `frontend/dist`: `npm run typecheck`, `npm run lint`, `npm test` (82/82), `npm run build` e `npm run test:e2e` (18/18) superati con Node v24.22.3/npm 11.19.1 su macOS 27 arm64 | Nessun difetto di prodotto: prerequisito di build e selettore E2E. Commit/push non eseguiti in questa sessione; i run Dependabot fallivano per le stesse cause e andranno rivalutati dopo il push su `main` | Committare/pubblicare le correzioni e verificare che i job GitHub `quality` ed `e2e` risultino verdi; poi riprendere la verifica F4 (#11) sul target ZimaOS |
 | 2026-12-16 | PR Dependabot — verifica, correzioni, merge            | Verificate tutte le 7 PR aperte (check iniziali falliti per la base precedente alla riparazione CI); rebase su `main` e nuovi run verdi. #2 `actions/checkout` v4→v7 (merge `29d5456`), #1 `actions/setup-node` v4→v7 con conflitto `ci.yml` risolto mantenendo entrambe v7 (run `49861175141`, merge `2695be7`), #3 `postcss` 8.5.34→8.5.35 (merge `3ca2645`), #5 `dotenv` 17.4.2→18.0.10 con smoke caricamento `.env` (merge `a071c12`), #7 `concurrently` 9.2.5→10.1.0 con conflitto lock/package.json risolto rigenerando il lock e smoke `npm run dev` API+Vite (run `49861608378`, merge `78f82d7`). #4 `archiver` 7.0.1→8.0.0 e `@types/archiver` 6.0.4→8.0.0: migrati `backup.ts` e `data.test.ts` a `new ZipArchive(...)` (run `49860505592`, merge `72e294a`). #6 `@eslint/js` 9.39.5→10.0.1 richiedeva peer `eslint` ^10: aggiornato `eslint` 9.39.5→10.17.0 e corretti 7 errori delle nuove regole raccomandate (`cause` in permessi/segreto, assegnazioni ridondanti in API-Football/import-export/duplicazione), run `49860171796`, merge `abaf135`. Dopo tutti i merge: `npm ci` su `main`, lint, typecheck, 82/82 test backend, build e 18/18 E2E verdi (Node v24.22.3/npm 11.19.1, macOS 27 arm64) | Nessun test disabilitato; cambi di codice limitati agli adattamenti delle dipendenze (archiver v8 ESM, ESLint 10). Un run main intermedio è stato cancellato dalla concorrenza del workflow mentre arrivavano i merge; resta da confermare il run finale sul commit di documentazione | Verificare l'esito dei job GitHub sul commit finale; poi riprendere la verifica manuale F4 (#11) sul target ZimaOS |
+| 2026-12-16 | Advisory dipendenze — issue #50                       | `npm audit` sul commit `35e4ff4` segnala 14 advisory (3 critical, 3 high, 8 moderate); `npm audit --omit=dev` 9 (1 critical, 3 high, 5 moderate). Pacchetti principali: runtime `@fastify/static`, `sharp`, `zod`, `csv-parse`, `archiver`, `cross-spawn`, `glob`/`minimatch`/`readdir-glob`; sviluppo `vitest`/`tinypool`/`@vitest/mocker`, `vite-plugin-pwa`/`workbox-build`. Aperta la issue #50 con label `security` e `dependencies`, piano e criteri di chiusura in §3.10; aggiornati `TASKS.md`, `SECURITY.md`, `AGENTS.md` e questo registro | Nessuna remediation applicata e nessun `npm audit fix --force` eseguito; rischio noto tracciato e da valutare prima della prossima release. Il fix proposto da audit per `archiver` sarebbe un downgrade a 7.0.1 da verificare, non da applicare automaticamente | Pianificare e implementare #50 per blocchi verificati (runtime prima, strumenti di sviluppo poi) con test backend/E2E, Docker/HEIC se cambiano moduli nativi/static e report audit finale |
+| 2026-12-16 | Eliminazione squadre — piano e issue #51               | Verificato che l'eliminazione delle squadre non esiste nel codice (`backend/src/routes/meta.ts` senza `DELETE` team, `TeamsPage.tsx` senza azione, FK `shirts.team_id ON DELETE SET NULL` non usata) né nel backlog (#8–#50, PIANO/ROADMAP/TASKS). Aggiunta la voce in `PIANO.md` §3.1, `docs/ROADMAP.md` 1.1 e `TASKS.md`; aperta issue #51 con label `roadmap`, `enhancement`, `ux` con criteri di UX chiara/immediata, gestione magliette/FTS/logo e test | Funzionalità non implementata in questa sessione; nessuna migrazione o modifica di codice. Richiesta utente del 16 dicembre 2026 | Implementare #51 dopo controllo dipendenze: endpoint `DELETE /api/meta/teams/:id`, conferma/rimozione immediata in UI desktop e mobile, test backend/E2E e documentazione |
 
 ### Note operative e decisioni
 
@@ -945,3 +982,19 @@ Aggiornare questa sezione a ogni sessione significativa.
   senza assegnazioni ridondanti. Dopo i merge, `npm ci` e la verifica completa
   su `main` (lint, typecheck, 82/82 test backend, build, 18/18 E2E) sono
   superati; restano documentati nei file `TASKS.md` e `CHANGELOG.md`.
+- **16 dicembre 2026 — advisory dipendenze npm tracciati (issue #50):**
+  `npm audit` sul commit `35e4ff4` segnala 14 advisory (3 critical, 3 high,
+  8 moderate); `npm audit --omit=dev` ne segnala 9 (1 critical, 3 high,
+  5 moderate) su dipendenze runtime come `@fastify/static`, `sharp`, `zod`,
+  `csv-parse`, `archiver`, `cross-spawn`, `glob`/`minimatch`/`readdir-glob`.
+  Aperta la issue #50 con etichette `security` e `dependencies`, con piano e
+  criteri in §3.10 e stato in `SECURITY.md`, `TASKS.md` e `AGENTS.md`.
+  Nessun aggiornamento forzato o downgrade non verificato è stato eseguito;
+  la remediation è da pianificare prima della prossima release.
+- **16 dicembre 2026 — eliminazione squadre richiesta (issue #51):**
+  verificato che la funzione non è presente né pianificata; aggiunta la voce
+  in §3.1, `docs/ROADMAP.md` 1.1 e `TASKS.md`, e creata la issue #51 con
+  etichette `roadmap`, `enhancement` e `ux`. L'eliminazione dovrà essere
+  chiara e immediata dalla pagina Squadre per squadre manuali e API-Football,
+  preservando le magliette collegate senza squadra e rimuovendo il logo;
+  nessuna implementazione eseguita in questa sessione.
