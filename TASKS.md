@@ -119,7 +119,7 @@
 ## Hardening privacy (16 dicembre 2026) — IN CORSO
 
 - [x] Privacy F1 (#8) — implementazione e test: directory `700` e file `600` con `umask 077` e hardening all'avvio per dati, database/WAL/SHM, upload, loghi, foto posizioni, backup, tmp, download temporanei, restore e copie `*-pre-restore-*`; Dockerfile crea `/data` a `700`; documentazione aggiornata; 3 test dedicati in `backend/test/permissions.test.ts` (72 test backend totali).
-- [ ] Privacy F1 (#8) — verifica manuale sul target ZimaOS (UID/GID `999:1000`) con i comandi di `docs/DEPLOYMENT.md` §4.4 e chiusura dell'issue.
+- [x] Privacy F1 (#8) — verifica manuale sul target ZimaOS (UID/GID `999:1000`) con l'immagine aggiornata: `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non produce output, directory `700` e file `600`; documentazione allineata e issue #8 chiusa il 16 dicembre 2026.
 - [ ] Privacy F2–F9 (#9–#16) — da pianificare secondo `PIANO.md` §3.8 e §4.2, verificando le dipendenze prima di ogni issue.
 
 ## Correzioni e decisioni rilevanti

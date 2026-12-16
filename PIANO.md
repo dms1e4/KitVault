@@ -407,8 +407,10 @@ rimediati; lo stato aggiornato è tracciato in §3.8.**
   **Stato 16 dicembre 2026:** rimedio implementato con directory `700` e file
   `600` (umask `077`, hardening all'avvio anche dei dati preesistenti, backup,
   download temporanei, restore e copie `*-pre-restore-*` inclusi); test dedicati
-  in `backend/test/permissions.test.ts`. Resta la verifica manuale sul target
-  ZimaOS prima di chiudere #8.
+  in `backend/test/permissions.test.ts`. Verifica manuale completata sul target
+  ZimaOS con l'immagine aggiornata: il comando
+  `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non produce
+  output; issue #8 chiusa.
 - **F2 — Medio-Alta — Chiave API-Football in chiaro e backup.** La chiave è
   salvata in `settings.value` nel DB, quindi in chiaro in `database.sqlite`,
   WAL, backup ZIP, copie `*-pre-restore-*` e copie host; la rimozione dalla UI
@@ -527,17 +529,19 @@ F8 [#15](https://github.com/dms1e4/KitVault/issues/15), F9 [#16](https://github.
 La chiusura richiede test automatici, verifica manuale sul target ZimaOS e
 documentazione aggiornata.
 
-- [ ] **F1 — Permessi dati e backup:** implementare directory `700`/`750` e
+- [x] **F1 — Permessi dati e backup:** implementare directory `700`/`750` e
       file `600`/`640` per DB, WAL/SHM, upload, TEMP e backup; rendere
       verificabile il rispetto dell'umask/`chmod` e aggiornare le istruzioni
       ZimaOS/Docker. Criterio di uscita: test sui mode e ispezione sul target.
-      **Implementato il 16 dicembre 2026:** scelti `700`/`600` con umask `077`;
-      creazione/hardening di directory dati, database, upload, `uploads/teams`,
-      `uploads/locations`, backup, tmp e copie pre-restore; test su
-      upload/loghi/posizioni/duplicati, DB+WAL+SHM, backup, archivio estratto,
+      **Implementato e chiuso il 16 dicembre 2026:** scelti `700`/`600` con umask
+      `077`; creazione/hardening di directory dati, database, upload,
+      `uploads/teams`, `uploads/locations`, backup, tmp e copie pre-restore; test
+      su upload/loghi/posizioni/duplicati, DB+WAL+SHM, backup, archivio estratto,
       download temporaneo e ripristino; Dockerfile crea `/data` con mode `700`;
-      documentazione aggiornata. Manca solo l'ispezione manuale sul target
-      ZimaOS (UID/GID `999:1000`) per chiudere #8.
+      documentazione aggiornata. Verifica manuale sul target ZimaOS (UID/GID
+      `999:1000`, immagine aggiornata): il comando
+      `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non produce
+      output; #8 chiusa.
 - [ ] **F2 — Segreto API-Football e backup:** spostare la chiave fuori dallo
       snapshot DB (o proteggerla con cifratura/secret store), includere solo il
       flag `apiFootballConfigured` in export/backup, imporre HTTPS per endpoint
@@ -603,20 +607,22 @@ review del codice né un penetration test.
   integrazioni/AI dipendono esplicitamente dai finding privacy pertinenti
   (#8–#16). Nessuna issue futura può partire se una dipendenza dichiarata è
   ancora aperta.
-- Tutte le 40 issue aperte (#8–#16 privacy e #17–#47 obiettivi futuri) hanno in
-  testa la sezione **“Controllo dipendenze obbligatorio”** con `Dipende da` e
-  l'istruzione per l'agente di verificare le dipendenze prima di iniziare.
+- Al momento dell'audit tutte le 40 issue (#8–#16 privacy e #17–#47 obiettivi
+  futuri) erano aperte e avevano in testa la sezione **“Controllo dipendenze
+  obbligatorio”** con `Dipende da` e l'istruzione per l'agente di verificare le
+  dipendenze prima di iniziare.
 - Etichette create/usate per organizzare il backlog: `roadmap`, `ux`,
   `infrastructure`, `mobile`, `native`, `ai`, `security`, `release`, `privacy`,
   `enhancement`, `documentation`.
-- L'audit non modifica lo stato dei finding privacy: F1–F9 restano aperti e non
-  rimediati finché le rispettive issue non sono chiuse con test ed evidenze.
+- L'audit non modifica lo stato dei finding privacy: al momento dell'audit
+  F1–F9 erano aperti e non rimediati; lo stato corrente è tracciato in §3.8.
 
 ### 4.2 Mappa obiettivi → issue e ordine di esecuzione
 
 **Blocco 0 — Privacy baseline (da completare per primo)**
 
-1. #8 — F1 permessi restrittivi su database, upload e backup
+1. #8 — F1 permessi restrittivi su database, upload e backup — **chiusa il 16
+   dicembre 2026** (F1 completato)
 2. #9 — F2 protezione chiave API-Football in DB, backup e configurazione
 3. #10 — F3 pulizia cache media PWA al logout
 4. #11 — F4 minimizzazione IP/query nei log
@@ -734,6 +740,7 @@ Aggiornare questa sezione a ogni sessione significativa.
 | 2026-12-16 | Review privacy totale                                | Code review statica di backend, frontend/PWA, service worker, backup, deploy e API-Football: 9 finding aperti F1–F9 (permessi dati, chiave in DB/backup, cache media PWA, log IP/query, EXIF originali, retention copie, trust proxy, hardening API-Football, sessioni). Punti solidi: auth/scrypt, CSRF, query parametrizzate, path/zip validation, CSP, nessuna telemetria, chiamate API solo server-side e chiave non esposta dalle API                                                                                                                                                                  | Finding aperti e non rimediati; priorità F1–F4 prima di chiudere la fase privacy; issue GitHub create per la remediation                                                                          | Implementare i rimedi in §3.8 con test dedicati e verifica su ZimaOS; aggiornare documentazione e registro                                             |
 | 2026-12-16 | Audit programma futuro e issue GitHub                | Audit dei documenti: allineate le ondate 1.1/1.2/1.3/2.0/2.1/2.2, eliminato duplicato pulizia pre-restore (già F6 #13), definite dipendenze esplicite. Create 31 nuove issue #17–#47 con etichette `roadmap` e di area; aggiornate #8–#16 con intestazione obbligatoria “Controllo dipendenze”. Aggiunta in PIANO la mappa obiettivi→issue e l'ordine di esecuzione                                                                                                                                                                                                                                         | Il programma futuro resta non implementato; tutte le 40 issue sono aperte. La sequenza parte dal Blocco 0 privacy (#8→#16) e prosegue per ondate fino ai gate di release                          | Iniziare da #8–#11 (F1–F4), poi #12–#16; per ogni issue verificare prima le dipendenze dichiarate e seguire §4.3                                       |
 | 2026-12-16 | Privacy F1 (#8) — permessi restrittivi               | Controllo dipendenze: nessuna dipendenza bloccante, ordine di `PIANO.md` invariato. Implementati directory `700`/file `600` con umask `077`, hardening all'avvio (anche dati 755/644 esistenti, senza seguire symlink) e mode espliciti per upload, loghi, foto posizioni, duplicati, DB/WAL/SHM, backup, download temporanei, restore, archivio estratto e copie pre-restore; Dockerfile crea `/data` `700`. Aggiunti 3 test in `backend/test/permissions.test.ts`: lint, typecheck, build, 72/72 test backend (8 file) e 16/16 E2E superati; `.e2e-data` non contiene file/directory fuori da `600`/`700` | Docker e ispezione manuale sul target ZimaOS non rieseguiti in questa sessione; #8 resta aperto finché la verifica sul target non è registrata                                                    | Dopo l'aggiornamento sul ZimaCube (UID/GID `999:1000`), eseguire i controlli di `docs/DEPLOYMENT.md` §4.4, registrare l'esito e chiudere #8; poi F2 #9 |
+| 2026-12-16 | Privacy F1 (#8) — verifica target e chiusura         | Verifica sul ZimaCube con immagine aggiornata e container ricreato (UID/GID `999:1000`): `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non produce output; directory `700` e file `600` confermati. Il primo controllo con l'immagine precedente mostrava ancora 755/644 ed è stato superato solo dopo l'aggiornamento dell'immagine. #8 aggiornata e chiusa con commento di evidenza; `PIANO.md`, `TASKS.md`, `docs/ZIMAOS_TARGET.md`, `AGENTS.md` e `docs/PERFORMANCE.md` allineati                                                                                                          | Nessun blocco; ordine del Blocco 0 invariato, prossima issue #9 (F2)                                                                                                                              | Avviare #9 (F2 chiave API-Football e backup) dopo il controllo dipendenze                                                                              |
 
 ### Note operative e decisioni
 
@@ -780,11 +787,12 @@ Aggiornare questa sezione a ogni sessione significativa.
   dipendenze. L'ordine di esecuzione (Blocco 0 privacy → ondate 1.1, 1.2, 1.3,
   2.0, 2.1, 2.2) e la procedura sono in §4. Nessuna funzionalità futura è stata
   implementata in questa sessione.
-- **16 dicembre 2026 — F1 (#8) implementato:** scelti permessi owner-only
-  `700` per directory e `600` per file, con umask `077`, hardening ricorsivo
-  all'avvio dei dati esistenti e copertura di upload, backup, download
+- **16 dicembre 2026 — F1 (#8) implementato e chiuso:** scelti permessi
+  owner-only `700` per directory e `600` per file, con umask `077`, hardening
+  ricorsivo all'avvio dei dati esistenti e copertura di upload, backup, download
   temporanei, restore e copie pre-restore. Test dedicati in
   `backend/test/permissions.test.ts`; documentazione aggiornata in PIANO,
   DEPLOYMENT, DATABASE, SECURITY, README, ZIMAOS_TARGET e TASKS. La verifica
-  manuale sul ZimaCube resta da eseguire: l'ordine delle issue non cambia e #8
-  resta aperto finché non viene registrata.
+  manuale sul ZimaCube con immagine aggiornata e UID/GID `999:1000` non ha
+  rilevato percorsi con permessi di gruppo/altri; #8 è stata chiusa e l'ordine
+  delle issue resta invariato (prossima #9, F2).

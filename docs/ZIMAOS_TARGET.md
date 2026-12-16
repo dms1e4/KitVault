@@ -202,7 +202,16 @@ L'installazione di produzione è stata importata dalla UI ZimaOS come app custom
   - nessun backup manuale richiesto dall'utente in questa fase; migrazione
     aggiuntiva applicata senza cancellare dati.
 
-### 9.2 Pendenze
+### 9.2 Verifica permessi F1 (16 dicembre 2026)
+
+- Con l'immagine aggiornata e il container ricreato (UID/GID `999:1000`), il
+  controllo `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non
+  produce output: directory `700` e file `600` sul volume persistente.
+- Il controllo eseguito prima dell'aggiornamento dell'immagine elencava ancora
+  percorsi `755`/`644`; l'esito positivo è legato alla nuova immagine.
+- Esito registrato in `PIANO.md`; issue #8 chiusa.
+
+### 9.3 Pendenze
 
 - Inserire la chiave reale API-Football dalla UI e premere **Verifica
   connessione** per validare il collegamento effettivo al provider (i test
@@ -211,8 +220,3 @@ L'installazione di produzione è stata importata dalla UI ZimaOS come app custom
   sidebar, inserimento rapido, squadre/logo, import API-Football).
 - Resta valida la scelta LAN-only: PWA/fotocamera iPhone richiedono in futuro
   HTTPS (es. Tailscale Serve o Cloudflare configurato consapevolmente).
-- Dopo l'aggiornamento con il rimedio F1 (#8), verificare i permessi sul target
-  con UID/GID `999:1000` usando i comandi di `docs/DEPLOYMENT.md` §4.4:
-  `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non deve produrre
-  output; directory `700` e database/upload/backup `600`. Registrare l'esito in
-  `PIANO.md` prima di chiudere #8.
