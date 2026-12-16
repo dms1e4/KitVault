@@ -216,8 +216,8 @@ Il modello di minaccia assume una rete locale fidata ma non Internet. L'esposizi
 
 - **Vitest + Fastify inject**: 82 test in 10 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, segreto API-Football in file privato con migrazione legacy e bonifica DB/WAL/pagine libere, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori), validazione HTTPS endpoint, log privacy (default `warn`, `info` senza query/IP/header/body, redazione header futuri), header `Clear-Site-Data`/`Cache-Control: private, no-store` e permessi owner-only 700/600 su directory/file creati da upload, backup, segreto e restore.
 - **Playwright**: 18 test E2E su server isolato con seed, login, CRUD, foto, filtri, viste salvate, posizioni, QR, stampa con sidebar e media print, import/export, backup, tema responsive, PWA, fallback offline, pulizia cache media su logout e sessione scaduta, inserimento rapido, squadre/loghi e flusso completo API-Football con mock locale.
-- **TypeScript** su tutte le workspace, **ESLint 9**, **Prettier**.
-- **CI GitHub Actions** per lint, typecheck, test backend, build ed E2E; Dependabot per dipendenze e actions.
+- **TypeScript** su tutte le workspace, **ESLint 10**, **Prettier**.
+- **CI GitHub Actions** per lint, typecheck, test backend, build ed E2E (compila `@kitvault/shared` come prerequisito e usa `actions/checkout@v7` e `actions/setup-node@v7`); Dependabot per dipendenze e actions.
 - Nessun test disabilitato per nascondere errori.
 
 ## 15. Decisioni e alternative scartate

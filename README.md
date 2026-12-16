@@ -733,7 +733,7 @@ npm run dev             # backend :8080 + frontend :5173
 npm run build           # shared + backend + frontend
 npm start               # avvia backend compilato (serve frontend/dist)
 npm run typecheck       # TypeScript su shared, backend, frontend
-npm run lint            # ESLint 9
+npm run lint            # ESLint 10
 npm run format          # Prettier
 npm run format:check    # verifica formattazione
 npm test                # test integrazione backend (Vitest)

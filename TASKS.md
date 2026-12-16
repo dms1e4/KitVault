@@ -8,7 +8,7 @@
 - [x] Analisi repository (inizialmente vuoto)
 - [x] Monorepo npm workspaces: `shared`, `backend`, `frontend`, `tests`
 - [x] Unico `package-lock.json`, TypeScript strict, ESM
-- [x] ESLint 9 flat config, Prettier, Vitest, Playwright
+- [x] ESLint 10 flat config, Prettier, Vitest, Playwright
 - [x] Struttura repository e `.gitignore`/`.dockerignore`
 
 ## Fase 1 — Database e migrazioni — COMPLETATA
@@ -127,6 +127,15 @@
 - [x] Privacy F4 (#11) — implementazione e test: `LOG_LEVEL=warn` di default (nessun log delle richieste normali); a `info`/`debug` i log richiesta riportano solo metodo, path senza query, stato e durata senza IP/porta, header o body; serializer error senza header/body; redazione wildcard di tutti gli header (`x-setup-token`, `x-csrf-token`, `x-apisports-key`, futuri) e di `password`/`token`/`apiFootballKey`; retention Docker `json-file` `10m` × 3 e accesso documentati in SECURITY, DEPLOYMENT, README, ARCHITECTURE, AGENTS e PIANO; 4 test dedicati in `backend/test/logging.test.ts` (82 test backend totali in 10 file, 18/18 E2E verdi).
 - [ ] Privacy F4 (#11) — verifica manuale sul target ZimaOS da registrare: con `LOG_LEVEL=warn` e `info`, verificare che i log non contengano query personali, IP/porta, header/token o body; chiudere #11 solo dopo la verifica o riaprire/segnalare se fallisce.
 - [ ] Privacy F5–F9 (#12–#16) — da pianificare secondo `PIANO.md` §3.8 e §4.2, verificando le dipendenze prima di ogni issue.
+
+## Dipendenze e CI (16 dicembre 2026) — COMPLETATA
+
+- [x] CI GitHub riparata: build di `@kitvault/shared` come prerequisito di `typecheck`/`test` e step esplicito nel workflow; selettore E2E del dettaglio limitato a `Percorso` e tabella.
+- [x] `actions/checkout` e `actions/setup-node` aggiornati da v4 a v7; conflitto di rebase in `ci.yml` risolto mantenendo entrambe le action a v7.
+- [x] `postcss` 8.5.34 → 8.5.35; `dotenv` 17.4.2 → 18.0.10 (caricamento `.env` verificato); `concurrently` 9.2.5 → 10.1.0 (avvio di `npm run dev` verificato con API e frontend).
+- [x] `archiver` 7.0.1 → 8.0.0 e `@types/archiver` 6.0.4 → 8.0.0: migrazione all'API ESM `ZipArchive` in `backend/src/services/backup.ts` e `backend/test/data.test.ts`.
+- [x] `@eslint/js` 9.39.5 → 10.0.1 con peer `eslint` aggiornato da 9.39.5 a 10.17.0; corretti i nuovi errori raccomandati ESLint 10 (`cause` sugli errori rilanciati in permessi/segreto, rimozione di assegnazioni ridondanti in API-Football, import/export e duplicazione magliette).
+- [x] Tutte le 7 PR Dependabot verificate e unite; dopo `npm ci` su `main`: lint, typecheck, 82/82 test backend, build di produzione e 18/18 E2E verdi.
 
 ## Correzioni e decisioni rilevanti
 
