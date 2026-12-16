@@ -386,6 +386,89 @@ progettare separatamente.
 - [ ] Prima di qualunque invio esterno mostrare cosa verrà inviato e dove, e
       consentire una modalità completamente offline.
 
+**Esito della review privacy del 16 dicembre 2026**
+
+Metodo: code review statica di backend, frontend/PWA, service worker, backup,
+configurazione Docker/Compose, integrazione API-Football e documentazione; non è
+un penetration test né una certificazione. Nessun problema critico rilevato in
+autenticazione, CSRF, SQL injection, path traversal o validazione backup. I
+rischi principali riguardano accesso locale ai dati, backup/segreto, cache PWA,
+log e retention. **Tutti i finding F1–F9 sono aperti e non ancora rimediati.**
+
+- **F1 — Medio-Alta — Permessi permissivi su dati e backup.** Directory create
+  con `mkdirSync` e file con umask di default (tipicamente 755/644; sul target
+  `/DATA/AppData/KitVault` e `data` risultavano 755). Database, foto, backup e
+  chiave possono essere leggibili da altri utenti/processi del volume host.
+  Evidenza: `backend/src/config.ts`, `services/backup.ts`, `lib/images.ts`.
+  Rimedio: creare directory con mode restrictivi (`700`/`750`), applicare umask
+  o `chmod` mirato a DB/WAL/SHM/upload/backup, documentare verifica permessi sul
+  target. Test: controllare i mode dei file creati da upload, backup e restore.
+- **F2 — Medio-Alta — Chiave API-Football in chiaro e backup.** La chiave è
+  salvata in `settings.value` nel DB, quindi in chiaro in `database.sqlite`,
+  WAL, backup ZIP, copie `*-pre-restore-*` e copie host; la rimozione dalla UI
+  non elimina copie storiche né pagine libere/WAL. Non esiste cifratura at-rest
+  per DB, upload o backup; `API_FOOTBALL_BASE_URL` non impone HTTPS se
+  configurato con `http://`. Evidenza: `services/settings.ts`,
+  `services/api-football.ts`, `services/backup.ts`, `config.ts`. Rimedio:
+  valutare storage segreto fuori dal DB (file/chiave esclusa dai backup) o
+  cifratura, validare HTTPS dell'endpoint in produzione, documentare che i
+  backup contengono il segreto. Test: assenza della chiave da backup/export e
+  rispetto dell'obbligo HTTPS.
+- **F3 — Medio — Cache media PWA non pulita al logout.** `kitvault-media` usa
+  `CacheFirst` e sopravvive a logout/401: le foto protette già visitate possono
+  essere servite offline sulla stessa installazione browser dopo il logout.
+  Evidenza: `frontend/src/sw.ts`, `frontend/src/lib/auth.tsx`. Rimedio: pulire
+  `kitvault-media` (e valutare `Clear-Site-Data: "cache"`/gestione cache HTTP
+  privata) su logout, 401 e cambio password; evitare cache di originali.
+  Test E2E: dopo logout un URL media già cacheato non deve essere disponibile
+  offline; la cache deve risultare rimossa.
+- **F4 — Medio — Log con IP e query personali.** A `LOG_LEVEL=info` Fastify/Pino
+  registra `remoteAddress` e `req.url` completo: ricerche, nomi squadre/giocatori
+  e ID finiscono nei log. La redazione copre `cookie`, `authorization` e
+  `set-cookie`, ma non `x-setup-token`, `x-csrf-token` né `x-apisports-key`;
+  manca una politica di retention dei log oltre alla rotazione Docker. Evidenza:
+  `backend/src/app.ts`, `docs/DEPLOYMENT.md`. Rimedio: logging richieste
+  minimizzato/disattivabile o con query/IP redatti, redazione header sensibili,
+  default più prudente e retention documentata. Test: log senza token/header
+  sensibili e senza query personali nel livello di default.
+- **F5 — Medio — EXIF/GPS negli originali.** Con `KEEP_ORIGINALS=true` i file
+  JPEG/PNG/WebP originali sono salvati raw senza rimozione metadati; display e
+  thumbnail sono ricodificati, ma l'originale scaricabile può contenere
+  EXIF/GPS. HEIC viene ricodificato. Evidenza: `backend/src/lib/images.ts`.
+  Rimedio: rimuovere i metadati anche dagli originali oppure avvisare
+  esplicitamente l'utente e documentare il comportamento. Test: originale senza
+  EXIF/GPS quando previsto.
+- **F6 — Medio — Retention di copie e backup.** Cestino soft-delete conserva
+  foto/DB fino all'eliminazione definitiva; `uploads-pre-restore-*` e
+  `db-pre-restore-*` non vengono mai puliti automaticamente; backup e copie non
+  hanno retention e possono contenere vecchia chiave e vecchi dati. Evidenza:
+  `backend/src/services/backup.ts`, `services/shirts.ts`, `routes/settings.ts`.
+  Rimedio: retention esplicita e verificata, pulizia controllata delle copie
+  pre-restore, documentazione dell'effetto della rimozione chiave/backup. Test:
+  cleanup e conservazione dei backup necessari al rollback.
+- **F7 — Medio-Basso — Fiducia nei forwarded headers.** `TRUST_PROXY` è `true`
+  di default in `config.ts`/`compose.yaml`: senza proxy reale un client può
+  falsificare `X-Forwarded-For/Proto`, influenzando rate limit, controllo IP
+  privato del setup e cookie `Secure`. Inoltre `isSecureRequest` e
+  `resolveBaseUrl` leggono `x-forwarded-proto/host` anche con
+  `TRUST_PROXY=false`. Evidenza: `config.ts`, `lib/security.ts`,
+  `services/settings.ts`. Rimedio: default `false`, documentare `true` solo
+  dietro proxy fidato, rispettare il flag nella logica secure/base URL. Test con
+  header spoofati.
+- **F8 — Basso-Medio — Hardening API-Football.** Il timeout copre solo l'attesa
+  degli header (`fetch`), non la lettura di `response.json()`/`arrayBuffer()`;
+  le risposte JSON non hanno limite di dimensione; gli errori upstream (fino a
+  300 caratteri) sono restituiti al client; chiave/URL base configurabili senza
+  validazione dello schema. Evidenza: `services/api-football.ts`, `config.ts`.
+  Rimedio: timeout su tutto il corpo, limite byte risposta, messaggi generici
+  con dettaglio sicuro, validazione URL/HTTPS. Test: risposta lenta/enorme,
+  errore upstream e URL non HTTPS.
+- **F9 — Basso — Sessioni e metadati personali.** `sessions` conserva IP e
+  user-agent; le sessioni scadute vengono eliminate solo al login/setup o quando
+  validate, non periodicamente. Backup e snapshot possono conservare sessioni
+  scadute. Evidenza: `lib/auth.ts`, `routes/auth.ts`. Rimedio: retention
+  documentata e cleanup all'avvio/periodico. Test: sessioni scadute rimosse.
+
 ### 3.7 Riconoscimento fotografico con AI opzionale (obiettivo futuro)
 
 **Visione:** collegare API compatibili OpenAI (endpoint, modello e chiave
@@ -427,6 +510,62 @@ all'implementazione.
       impatto su immagine/app nativa e prestazioni su 5.000+ schede/dispositivi
       senza GPU.
 
+### 3.8 Hardening privacy — piano di rimedio (review 16 dicembre 2026)
+
+Ordine di priorità: **F1–F4 prima di considerare chiusa la fase privacy**, poi
+F5–F9. Ogni voce è tracciata come issue GitHub: F1 [#8](https://github.com/dms1e4/KitVault/issues/8),
+F2 [#9](https://github.com/dms1e4/KitVault/issues/9), F3 [#10](https://github.com/dms1e4/KitVault/issues/10),
+F4 [#11](https://github.com/dms1e4/KitVault/issues/11), F5 [#12](https://github.com/dms1e4/KitVault/issues/12),
+F6 [#13](https://github.com/dms1e4/KitVault/issues/13), F7 [#14](https://github.com/dms1e4/KitVault/issues/14),
+F8 [#15](https://github.com/dms1e4/KitVault/issues/15), F9 [#16](https://github.com/dms1e4/KitVault/issues/16).
+La chiusura richiede test automatici, verifica manuale sul target ZimaOS e
+documentazione aggiornata.
+
+- [ ] **F1 — Permessi dati e backup:** implementare directory `700`/`750` e
+      file `600`/`640` per DB, WAL/SHM, upload, TEMP e backup; rendere
+      verificabile il rispetto dell'umask/`chmod` e aggiornare le istruzioni
+      ZimaOS/Docker. Criterio di uscita: test sui mode e ispezione sul target.
+- [ ] **F2 — Segreto API-Football e backup:** spostare la chiave fuori dallo
+      snapshot DB (o proteggerla con cifratura/secret store), includere solo il
+      flag `apiFootballConfigured` in export/backup, imporre HTTPS per endpoint
+      e media in produzione; documentare chiaramente cosa resta nei backup
+      storici. Criterio di uscita: test che la chiave non compare in backup,
+      export, `settings.json`, manifest o risposte; controllo HTTPS.
+- [ ] **F3 — Cache PWA:** rimuovere `kitvault-media` su logout, 401 e cambio
+      password, valutare `Clear-Site-Data: "cache"` e la cache HTTP privata;
+      non cachare gli originali. Criterio di uscita: test E2E che dopo logout
+      non ci siano media serviti dalla cache offline.
+- [ ] **F4 — Log privacy:** eliminare o minimizzare IP/query nei log richieste,
+      redigere `x-setup-token`/`x-csrf-token`/header sensibili, definire
+      `LOG_LEVEL` prudente e retention documentata. Criterio di uscita: test che
+      i log di default non contengano token, chiavi o query personali.
+- [ ] **F5 — EXIF/GPS originali:** rimuovere i metadati dagli originali o
+      rendere il comportamento esplicito con avviso e documentazione; test su
+      JPEG con EXIF/GPS.
+- [ ] **F6 — Retention copie/backup:** definire retention sicura per backup e
+      directory `*-pre-restore-*`, con conferma e protezione dei dati necessari
+      al rollback; test di cleanup e ripristino.
+- [ ] **F7 — Trust proxy:** portare `TRUST_PROXY` a `false` di default e
+      rispettare il flag in `isSecureRequest`/`resolveBaseUrl`; documentare
+      `true` solo dietro proxy fidato; test con header spoofati.
+- [ ] **F8 — Hardening API-Football:** timeout sull'intero corpo, limite
+      dimensione JSON, errori generici senza dettagli upstream sensibili,
+      validazione HTTPS dell'endpoint; test lentezza/risposta enorme/URL insicuro.
+- [ ] **F9 — Sessioni:** cleanup periodico/all'avvio delle sessioni scadute e
+      retention documentata di IP/user-agent; test sulle sessioni scadute.
+- [ ] **Documentazione e regressione:** aggiornare `SECURITY.md`, `README.md`,
+      `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`, `docs/DATABASE.md` e
+      `TASKS.md` con stato dei rimedi, limiti residui (cifratura at-rest, backup
+      storici, sicurezza host) e criteri di verifica. Eseguire
+      `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:e2e` e
+      verifiche sul target ZimaOS prima di chiudere la fase.
+
+**Criterio di uscita della fase privacy:** F1–F9 chiusi o esplicitamente
+accettati con motivazione e rischio documentato; nessuna regressione su
+autenticazione/CSRF/backup; test privacy dedicati verdi e verbali ripetibili
+allegati in `PIANO.md`. La review del 16 dicembre 2026 è solo il punto di
+partenza: non dichiarare “privacy completa” finché i rimedi non sono verificati.
+
 ## Registro progressi
 
 Aggiornare questa sezione a ogni sessione significativa.
@@ -440,6 +579,7 @@ Aggiornare questa sezione a ogni sessione significativa.
 | 2026-12-15 | Fase 1.2 — build e smoke sul ZimaCube                | Sorgenti in `/DATA/AppData/KitVault/src` con impronta SHA-256 `518d9702…` identica al PC; immagine amd64 `kitvault:local` (`f99ab0c0…`, ~240,2 MiB) costruita sul target con legacy builder; Compose in `/DATA/AppData/KitVault/compose.yaml` (porta 3088, volume `/DATA/AppData/KitVault/data`); smoke isolato 19/19 con HEIC, backup/restore, restart e ricreazione; stack e dati sintetici rimossi                                                           | Compose non ancora importato dalla UI ZimaOS; chiave Buildx/Compose CLI assente; niente HTTPS (scelta LAN-only)                                                                                   | Importare `compose.yaml` dalla UI, avviare sullo stack definitivo e completare il setup da LAN; poi verificare UI e flussi Fase 1.3 |
 | 2026-12-16 | Fase 3.0 — correzioni UI e squadre/API-Football      | Route stampa dentro `AppShell` con sidebar anche in stampa (solo etichette su `media print`); inserimento rapido predefinito in creazione e modifica sempre completa; squadre manuali con logo, migrazione schema v2 e backup/ripristino; chiave API-Football da Impostazioni con verifica connessione, ricerca per nome o campionato+stagione, import idempotente e loghi locali. 69 test backend e 16 E2E verdi                                               | Distribuita sul ZimaCube il 16 dicembre 2026 (immagine `015ab9370484…`, schema v2 applicato, dati preservati, container healthy); chiave reale API-Football ancora da inserire e verificare in UI | Inserire la chiave reale nella UI, verificare connessione/import e completare i test utente sul target                              |
 | 2026-12-16 | Documentazione GitHub, screenshot e obiettivi futuri | README riorganizzato con obiettivo, privacy, anteprima, API-Football e roadmap; screenshot reali desktop/mobile in `docs/screenshots/`; `.github` (CI, Dependabot, template issue/PR), `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`, `.gitattributes`; aggiornati ARCHITECTURE, DATABASE, API, DEPLOYMENT, PERFORMANCE, ROADMAP, AGENTS, TASKS. Aggiunti a PIANO: app native macOS/Windows locali, dati persistenti e privacy API, AI fotografica opzionale | App native e AI sono obiettivi futuri non implementati; preparazione repo GitHub locale, nessun push remoto effettuato                                                                            | Rivedere la documentazione, inizializzare/pubblicare il repository GitHub solo dopo approvazione dell'utente                        |
+| 2026-12-16 | Review privacy totale                                | Code review statica di backend, frontend/PWA, service worker, backup, deploy e API-Football: 9 finding aperti F1–F9 (permessi dati, chiave in DB/backup, cache media PWA, log IP/query, EXIF originali, retention copie, trust proxy, hardening API-Football, sessioni). Punti solidi: auth/scrypt, CSRF, query parametrizzate, path/zip validation, CSP, nessuna telemetria, chiamate API solo server-side e chiave non esposta dalle API                      | Finding aperti e non rimediati; priorità F1–F4 prima di chiudere la fase privacy; issue GitHub create per la remediation                                                                          | Implementare i rimedi in §3.8 con test dedicati e verifica su ZimaOS; aggiornare documentazione e registro                          |
 
 ### Note operative e decisioni
 
@@ -470,3 +610,11 @@ Aggiornare questa sezione a ogni sessione significativa.
   e il riconoscimento fotografico opzionale con API compatibili OpenAI o modello
   locale. Repository Git locale inizializzato su branch `main` con commit
   iniziale; nessun remote aggiunto, nessun push o pubblicazione remota.
+- **16 dicembre 2026 — review privacy:** completata la code review statica
+  privacy su backend, frontend/PWA, service worker, backup, configurazione di
+  deploy e API-Football; nessun penetration test. Sono emersi 9 finding aperti
+  (F1–F9): nessun problema critico in autenticazione, CSRF, SQL injection o path
+  traversal, ma rischi da rimediare su permessi locali, chiave in DB/backup,
+  cache media PWA, log IP/query, EXIF originali, retention copie, trust proxy,
+  hardening API-Football e sessioni. La remediation è tracciata in §3.8 e nelle
+  issue GitHub; nessun rimedio è dichiarato chiuso finché non testato.
