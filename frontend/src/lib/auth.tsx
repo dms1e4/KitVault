@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useQueryClient } from '@tanstack/react-query';
 import type { AuthMeResponse, SetupStatus } from '@kitvault/shared';
 import { api, ApiError, setCsrfToken } from './api';
+import { clearMediaCache } from './pwa-cache';
 
 interface AuthContextValue {
   me: AuthMeResponse | null;
@@ -49,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (authError instanceof ApiError && authError.status === 401) {
         setMe(null);
         setCsrfToken(null);
+        await clearMediaCache();
         await loadStatus();
       } else {
         setError(authError instanceof Error ? authError.message : 'Server non raggiungibile');
@@ -64,6 +66,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const handler = () => {
+      void clearMediaCache();
       setMe((current) => {
         if (current) {
           setCsrfToken(null);
@@ -83,6 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     } catch {
       // la sessione locale viene comunque rimossa
     }
+    await clearMediaCache();
     setCsrfToken(null);
     setMe(null);
     queryClient.clear();

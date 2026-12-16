@@ -11,7 +11,7 @@ import {
 } from '../services/football.js';
 
 export async function footballRoutes(app: FastifyInstance, ctx: AppContext): Promise<void> {
-  app.get('/api/meta/football/status', async () => getFootballStatus(ctx.db, ctx.config));
+  app.get('/api/meta/football/status', async () => getFootballStatus(ctx.config));
 
   app.get('/api/meta/football/teams/search', async (request) => {
     const input = parseOrThrow(footballSearchSchema, request.query);

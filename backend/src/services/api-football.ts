@@ -1,4 +1,5 @@
 import type { AppConfig } from '../config.js';
+import { normalizeExternalBaseUrl } from '../lib/endpoint-url.js';
 import { AppError } from '../lib/errors.js';
 
 export interface ApiFootballTeamData {
@@ -24,7 +25,7 @@ export interface ApiFootballAccount {
   subscriptionEnd: string | null;
 }
 
-type FootballConfig = Pick<AppConfig, 'apiFootballBaseUrl' | 'apiFootballMediaBaseUrl'>;
+type FootballConfig = Pick<AppConfig, 'env' | 'apiFootballBaseUrl' | 'apiFootballMediaBaseUrl'>;
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const LOGO_TIMEOUT_MS = 10_000;
@@ -118,8 +119,9 @@ async function fetchWithTimeout(
 }
 
 async function providerRequest(config: FootballConfig, apiKey: string, path: string): Promise<Record<string, unknown>> {
+  const baseUrl = normalizeExternalBaseUrl(config.apiFootballBaseUrl, config.env, 'API_FOOTBALL_BASE_URL');
   const response = await fetchWithTimeout(
-    `${config.apiFootballBaseUrl}${path}`,
+    `${baseUrl}${path}`,
     {
       headers: {
         'x-apisports-key': apiKey,
@@ -153,8 +155,11 @@ function allowedLogoUrl(config: FootballConfig, rawUrl: string | null | undefine
   if (!rawUrl) return null;
   try {
     const candidate = new URL(rawUrl);
-    const media = new URL(config.apiFootballMediaBaseUrl);
+    const media = new URL(
+      normalizeExternalBaseUrl(config.apiFootballMediaBaseUrl, config.env, 'API_FOOTBALL_MEDIA_BASE_URL'),
+    );
     if (candidate.username || candidate.password) return null;
+    if (candidate.protocol !== media.protocol) return null;
     if (candidate.origin !== media.origin) return null;
     return candidate.href;
   } catch {
@@ -267,6 +272,7 @@ export async function searchApiFootballLeagues(
 }
 
 export async function downloadApiFootballLogo(config: FootballConfig, logoUrl: string): Promise<Buffer> {
+  normalizeExternalBaseUrl(config.apiFootballMediaBaseUrl, config.env, 'API_FOOTBALL_MEDIA_BASE_URL');
   const safeUrl = allowedLogoUrl(config, logoUrl);
   if (!safeUrl) {
     throw new AppError(502, 'api_football_logo', 'URL logo API-Football non consentito.');

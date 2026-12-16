@@ -65,7 +65,7 @@ describe('fotografie', () => {
     });
     expect(media.statusCode).toBe(200);
     expect(media.headers['content-type']).toContain('image/webp');
-    expect(media.headers['cache-control']).toContain('private');
+    expect(media.headers['cache-control']).toBe('private, no-store');
   });
 
   it('supporta PNG, più fotografie e la scelta della principale', async () => {
@@ -140,6 +140,14 @@ describe('fotografie', () => {
     expect(photo.originalUrl).toBeTruthy();
     const originalPath = path.join(ctx.config.uploadsDir, String(shirtId), String(photo.originalUrl?.split('/').pop()));
     expect(fs.existsSync(originalPath)).toBe(true);
+    const original = await ctx.app.inject({
+      method: 'GET',
+      url: String(photo.originalUrl),
+      headers: { cookie: ctx.cookie },
+    });
+    expect(original.statusCode).toBe(200);
+    expect(original.headers['cache-control']).toBe('private, no-store');
+    expect(original.headers['cache-control']).not.toContain('immutable');
   });
 
   it('duplica la scheda copiando anche le fotografie', async () => {

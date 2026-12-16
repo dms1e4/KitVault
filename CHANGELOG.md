@@ -25,6 +25,7 @@ Tutte le modifiche rilevanti sono documentate qui. Il formato segue [Keep a Chan
 - Le squadre senza magliette non sono più escluse dall'elenco e dai filtri Club/Nazionali.
 - Le risposte vuote API-Football (`204 No Content`) vengono gestite come risultati vuoti.
 - Dati persistenti, upload, backup, temporanei e database sono creati e mantenuti con permessi owner-only (`700`/`600`); all'avvio vengono corretti anche i permessi permissivi di installazioni esistenti. Dockerfile crea `/data` a `700`.
+- Cache PWA dei media rimossa su logout, sessione scaduta (401) e cambio password tramite `caches.delete` e messaggio al service worker; i media protetti usano `Cache-Control: private, no-store`, gli originali sono esclusi dalla cache del service worker e logout/cambio password/401 inviano `Clear-Site-Data: "cache"`. Documentato il comportamento su dispositivi condivisi.
 
 ## [1.0.0] — 28 novembre 2026
 

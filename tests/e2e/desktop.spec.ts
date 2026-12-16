@@ -1,4 +1,82 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
+
+const E2E_BASE_URL = 'http://127.0.0.1:3100';
+const E2E_USERNAME = 'admin';
+const E2E_PASSWORD = 'E2EPassword123!';
+
+async function loginFresh(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Bentornato' })).toBeVisible();
+  await page.locator('#auth-username').fill(E2E_USERNAME);
+  await page.locator('#auth-password').fill(E2E_PASSWORD);
+  await page.getByRole('button', { name: 'Accedi', exact: true }).click();
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Dashboard', level: 1 })).toBeVisible();
+  await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller), undefined, { timeout: 15_000 });
+}
+
+async function uploadAndCachePhoto(page: Page): Promise<string> {
+  await page.goto('/aggiungi');
+  await expect(page.getByRole('heading', { name: 'Aggiungi maglietta', level: 1 })).toBeVisible();
+  await page.locator('#form-team').fill(`Privacy E2E ${Date.now()}-${Math.random().toString(16).slice(2, 6)}`);
+  await page.getByRole('button', { name: 'Salva maglietta' }).click();
+  await expect(page).toHaveURL(/\/collezione\/\d+/, { timeout: 15_000 });
+  await page.locator('input[type="file"][accept*="image/jpeg"]').first().setInputFiles('tests/e2e/fixtures/shirt.jpg');
+  await expect(page.getByText('Fotografia caricata.')).toBeVisible({ timeout: 20_000 });
+  const image = page.locator('#photos-section img').first();
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() =>
+      image.evaluate((element) => {
+        const photo = element as HTMLImageElement;
+        return photo.complete && photo.naturalWidth > 0;
+      }),
+    )
+    .toBe(true);
+  const mediaPath = await image.evaluate((element) => {
+    const photo = element as HTMLImageElement;
+    return new URL(photo.currentSrc || photo.src).pathname;
+  });
+  await expect
+    .poll(() =>
+      page.evaluate(async (path) => {
+        const cache = await caches.open('kitvault-media');
+        const requests = await cache.keys();
+        return requests.some((request) => new URL(request.url).pathname === path);
+      }, mediaPath),
+    )
+    .toBe(true);
+  return mediaPath;
+}
+
+async function expectMediaCacheClearedAndOffline(page: Page, mediaPath: string): Promise<void> {
+  await expect
+    .poll(() =>
+      page.evaluate(async () => {
+        const names = await caches.keys();
+        return names.includes('kitvault-media');
+      }),
+    )
+    .toBe(false);
+  await page.context().setOffline(true);
+  try {
+    const available = await page.evaluate(async (path) => {
+      try {
+        const response = await fetch(path);
+        return response.ok;
+      } catch {
+        return false;
+      }
+    }, mediaPath);
+    expect(available).toBe(false);
+  } finally {
+    await page.context().setOffline(false);
+  }
+}
 
 test.describe('flussi desktop', () => {
   test('dashboard, statistiche e navigazione principale', async ({ page }) => {
@@ -176,5 +254,26 @@ test.describe('flussi desktop', () => {
     } finally {
       await context.setOffline(false);
     }
+  });
+});
+
+test.describe('cache media PWA e privacy', () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+
+  test('logout rimuove la cache media e le immagini non sono disponibili offline', async ({ page }) => {
+    await loginFresh(page);
+    const mediaPath = await uploadAndCachePhoto(page);
+    await page.getByRole('button', { name: "Esci dall'account" }).first().click();
+    await expect(page.getByRole('heading', { name: 'Bentornato' })).toBeVisible();
+    await expectMediaCacheClearedAndOffline(page, mediaPath);
+  });
+
+  test('sessione scaduta (401) rimuove la cache media', async ({ page }) => {
+    await loginFresh(page);
+    const mediaPath = await uploadAndCachePhoto(page);
+    await page.context().addCookies([{ name: 'kitvault_session', value: 'sessione-scaduta', url: E2E_BASE_URL }]);
+    await page.getByRole('link', { name: 'Statistiche', exact: true }).first().click();
+    await expect(page.getByRole('heading', { name: 'Bentornato' })).toBeVisible();
+    await expectMediaCacheClearedAndOffline(page, mediaPath);
   });
 });

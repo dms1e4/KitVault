@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { apiCall, cleanupDir, createAuthedTest, createTestApp, type TestContext } from './helpers.js';
+import { apiCall, cleanupDir, cookieFrom, createAuthedTest, createTestApp, type TestContext } from './helpers.js';
 
 let ctx: TestContext;
 
@@ -65,6 +65,7 @@ describe('autenticazione', () => {
       csrf: ctx.csrf,
     });
     expect(change.statusCode).toBe(200);
+    expect(change.headers['clear-site-data']).toBe('"cache"');
     ctx.password = newPassword;
     const oldLogin = await ctx.app.inject({
       method: 'POST',
@@ -78,11 +79,23 @@ describe('autenticazione', () => {
       payload: { username: ctx.username, password: newPassword },
     });
     expect(newLogin.statusCode).toBe(200);
+
+    const newCookie = cookieFrom(newLogin.headers['set-cookie']);
+    const logout = await apiCall(ctx.app, 'POST', '/api/auth/logout', {
+      cookie: newCookie,
+      csrf: (newLogin.json() as { csrfToken: string }).csrfToken,
+    });
+    expect(logout.statusCode).toBe(204);
+    expect(logout.headers['clear-site-data']).toBe('"cache"');
+    const afterLogout = await apiCall(ctx.app, 'GET', '/api/auth/me', { cookie: newCookie });
+    expect(afterLogout.statusCode).toBe(401);
+    expect(afterLogout.headers['clear-site-data']).toBe('"cache"');
   });
 
   it('protegge le immagini media', async () => {
     const response = await ctx.app.inject({ method: 'GET', url: '/media/1/nessuna.webp' });
     expect(response.statusCode).toBe(401);
+    expect(response.headers['clear-site-data']).toBe('"cache"');
   });
 });
 

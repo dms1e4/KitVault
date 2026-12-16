@@ -109,7 +109,7 @@ const child = spawn(process.execPath, [path.join(root, 'backend/dist/index.js')]
   stdio: 'inherit',
   env: {
     ...process.env,
-    NODE_ENV: 'production',
+    NODE_ENV: 'test', // test: ammette gli override HTTP solo su loopback verso il mock locale
     DATA_DIR: dataDir,
     PORT: port,
     HOST: '127.0.0.1',

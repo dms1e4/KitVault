@@ -82,9 +82,9 @@ Gli errori Zod restituiscono `validation_error` con dettagli; gli errori SQLite 
 - Sessione: token casuale a 256 bit nel cookie, hash SHA-256 nel DB. Cookie `HttpOnly`, `SameSite=Lax`, `Secure` quando la richiesta è HTTPS (o forzato da configurazione).
 - CSRF: token casuale per sessione restituito da `/auth/me` e richiesto nell'header `X-CSRF-Token` per ogni mutazione. Viene inoltre verificata la stessa origine quando `Origin` è presente.
 - Rate limiting login in memoria per IP+username; blocchi temporanei.
-- Logout elimina la sessione; cambio password elimina le altre sessioni.
+- Logout elimina la sessione; cambio password elimina le altre sessioni. Logout, cambio password e risposte 401 inviano `Clear-Site-Data: "cache"` per rimuovere la cache HTTP del browser; il client elimina inoltre la cache PWA dei media su logout, 401 e cambio password.
 
-I media `/media/*` sono protetti dallo stesso cookie di sessione: un URL immagine non è utilizzabile senza autenticazione.
+I media `/media/*` sono protetti dallo stesso cookie di sessione: un URL immagine non è utilizzabile senza autenticazione. Le risposte usano `Cache-Control: private, no-store` (nessuna cache HTTP persistente) e gli originali non vengono memorizzati nella cache del service worker.
 
 ## 6. Database e integrità
 
@@ -112,7 +112,7 @@ Scelte rilevanti:
 - **FTS5**: tabella standalone (`shirt_id UNINDEXED, body`) sincronizzata dal servizio a ogni modifica di scheda/tag/patch/lookup; ricostruzione automatica all'avvio se il conteggio non coincide. La ricerca usa token con prefisso e AND.
 - **Transazioni**: creazione/duplicazione, bulk, import, spostamenti, backup di lookup e migrazioni sono atomici.
 - **Squadre e loghi**: `teams.logo_filename` referenzia un WebP casuale in `uploads/teams/`, incluso in backup/ripristino; `external_provider`/`external_id` collegano in modo idempotente le squadre importate. I loghi non sono BLOB.
-- **Preferenze**: `settings` è una tabella chiave/valore; `apiFootballKey` è un segreto opzionale lato server, mai restituito dalle API e redatto nei log. È incluso solo nello snapshot SQLite dei backup completi, non in `settings.json`.
+- **Preferenze**: `settings` è una tabella chiave/valore per le preferenze pubbliche; la chiave API-Football è un segreto opzionale salvato fuori dal DB in `/data/secrets/api-football.key` (`600` in directory `700`), mai restituito dalle API né scritto in log, backup, export, `settings.json` o manifest. Le installazioni con la vecchia `settings.apiFootballKey` vengono migrate all'avvio con bonifica di DB/WAL/pagine libere.
 
 ## 7. Fotografie
 
@@ -177,9 +177,9 @@ I grafici sono SVG/React leggeri, senza librerie pesanti; tooltip e click filtra
 
 ### 11.1 Integrazione API-Football opzionale e privacy
 
-- **Disattivata di default:** nessuna chiamata al provider se `apiFootballKey` non è configurata o se l'utente non avvia una ricerca/import/verifica.
-- **Solo backend:** il browser non contatta mai API-Football; il backend chiama `https://v3.football.api-sports.io` con header `x-apisports-key`, timeout, `redirect: 'error'`, validazione della struttura JSON e mappatura degli errori upstream (`api_football_auth`, `api_football_plan`, `api_football_rate_limit`, rete/timeout/invalid_response).
-- **Chiave:** salvata in `settings` lato server, mai restituita dalle API né loggata; configurabile/rimossa dalla UI con `PATCH /api/settings`. I backup completi contengono lo snapshot DB, quindi anche la chiave: è documentato e i backup vanno protetti. `settings.json`/manifest non la contengono.
+- **Disattivata di default:** nessuna chiamata al provider se la chiave API-Football non è configurata o se l'utente non avvia una ricerca/import/verifica.
+- **Solo backend:** il browser non contatta mai API-Football; il backend chiama solo endpoint HTTPS validati (`https://v3.football.api-sports.io` predefinito, override HTTP ammesso solo nei test su loopback) con header `x-apisports-key`, timeout, `redirect: 'error'`, validazione della struttura JSON e mappatura degli errori upstream (`api_football_auth`, `api_football_plan`, `api_football_rate_limit`, rete/timeout/invalid_response). In produzione un override `http://` viene rifiutato all'avvio.
+- **Chiave:** salvata fuori dal DB in `/data/secrets/api-football.key` (`600` in directory `700`), mai restituita dalle API né loggata; configurabile/rimossa dalla UI con `PATCH /api/settings`. È esclusa da backup, export, `settings.json` e manifest; i backup creati prima del 16 dicembre 2026 possono ancora contenerla nel `database.sqlite` storico e vanno eliminati dopo la rotazione. La rimozione dalla UI non riscrive i backup storici; procedura di revoca/rotazione documentata in README/SECURITY/DEPLOYMENT.
 - **Loghi:** scaricati solo da `https://media.api-sports.io` (origin allowlist), limite 2 MiB, timeout, `redirect: 'error'`, verifica content-type, validazione/riduzione Sharp a WebP in `uploads/teams/`. Nessun hotlink.
 - **Import idempotente:** corrispondenza per `(external_provider, external_id)`; le squadre manuali omonime vengono collegate senza sovrascrivere il nome; loghi mancanti scaricati; eventuali fallimenti sono avvisi non bloccanti.
 - **Nessuna telemetria** e nessun invio automatico di dati; la funzionalità manuale/offline resta sempre disponibile.
@@ -197,38 +197,40 @@ I grafici sono SVG/React leggeri, senza librerie pesanti; tooltip e click filtra
 - Form maglietta: in creazione parte in **inserimento rapido** (campi essenziali), con toggle tramite pulsante fulmine per i campi completi; in modifica mostra sempre tutti i campi.
 - Squadre: `TeamsPage` espone creazione manuale, modale rinomina con logo e `FootballImportModal` per ricerca/import API-Football con anteprima, selezione e avvisi.
 - Impostazioni: card API-Football con stato configurato/non configurato, salvataggio/rimozione chiave e verifica connessione.
-- PWA: manifest, icone, service worker custom con precache, navigazione network-first, media cache-first, fallback `/offline.html`, pagina offline statica con tentativo di riconnessione.
+- PWA: manifest, icone, service worker custom con precache, navigazione network-first, cache-first solo per media derivati (esclusi gli originali), fallback `/offline.html`, pagina offline statica con tentativo di riconnessione. La cache `kitvault-media` viene eliminata su logout, 401/sessione scaduta e cambio password tramite `caches.delete` e messaggio al service worker, con pulizia anche dei metadati Workbox.
 - Screenshot reali di riferimento in `docs/screenshots/` e `docs/SCREENSHOTS.md` (istanza demo isolata, nessun dato reale).
 
 ## 13. Sicurezza complessiva
 
 Difese applicate: query parametrizzate, Zod su ogni input, escaping React, CSP Helmet, cookie HttpOnly/SameSite/Secure, CSRF, rate limit, sessioni hash, setup protetto, path traversal, validazione immagini e loghi, limiti upload, validazione backup, utente non root nel container, nessuna credenziale hardcoded. Le chiamate API-Football sono server-side con allowlist degli host, timeout, limiti di dimensione e nessuna esposizione della chiave; i log redigono cookie/header sensibili.
 
-La privacy è un requisito architetturale: nessuna telemetria, nessun analytics, integrazioni esterne solo opt-in e on-demand, chiavi escluse da risposte e log. I backup completi contengono il DB (inclusa l'eventuale chiave API-Football in chiaro): vanno protetti e non condivisi.
+La privacy è un requisito architetturale: nessuna telemetria, nessun analytics, integrazioni esterne solo opt-in e on-demand, chiavi escluse da risposte, log, backup ed export. Il segreto API-Football vive in `/data/secrets/api-football.key` (escluso dallo snapshot DB e dai backup); i backup completi contengono comunque database e fotografie e vanno protetti, e quelli creati prima del 16 dicembre 2026 possono contenere la vecchia chiave nel DB.
+
+Sul client, le immagini protette non finiscono nella cache HTTP (`private, no-store`); la cache PWA conserva solo varianti derivate mentre la sessione è attiva e viene rimossa su logout, 401 e cambio password. Logout, cambio password e 401 inviano `Clear-Site-Data: "cache"`. Su dispositivi condivisi può restare necessario pulire i dati del sito/browser e chiudere le schede, soprattutto per copie residue di versioni precedenti o browser che non supportano l'header.
 
 Il modello di minaccia assume una rete locale fidata ma non Internet. L'esposizione pubblica è esplicitamente sconsigliata; per l'accesso remoto usare una VPN (Tailscale) o un reverse proxy HTTPS.
 
 ## 14. Test e qualità
 
-- **Vitest + Fastify inject**: 72 test in 8 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori) e permessi owner-only 700/600 su directory/file creati da upload, backup e restore.
-- **Playwright**: 16 test E2E su server isolato con seed, login, CRUD, foto, filtri, viste salvate, posizioni, QR, stampa con sidebar e media print, import/export, backup, tema responsive, PWA, fallback offline, inserimento rapido, squadre/loghi e flusso completo API-Football con mock locale.
+- **Vitest + Fastify inject**: 78 test in 9 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, segreto API-Football in file privato con migrazione legacy e bonifica DB/WAL/pagine libere, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori), validazione HTTPS endpoint, header `Clear-Site-Data`/`Cache-Control: private, no-store` e permessi owner-only 700/600 su directory/file creati da upload, backup, segreto e restore.
+- **Playwright**: 18 test E2E su server isolato con seed, login, CRUD, foto, filtri, viste salvate, posizioni, QR, stampa con sidebar e media print, import/export, backup, tema responsive, PWA, fallback offline, pulizia cache media su logout e sessione scaduta, inserimento rapido, squadre/loghi e flusso completo API-Football con mock locale.
 - **TypeScript** su tutte le workspace, **ESLint 9**, **Prettier**.
 - **CI GitHub Actions** per lint, typecheck, test backend, build ed E2E; Dependabot per dipendenze e actions.
 - Nessun test disabilitato per nascondere errori.
 
 ## 15. Decisioni e alternative scartate
 
-| Decisione               | Motivazione                                                            |
-| ----------------------- | ---------------------------------------------------------------------- |
-| Monolito Fastify + SPA  | Semplicità di deploy, un container, nessun CORS/proxy interno.         |
-| SQLite + WAL            | Dati locali, single user, backup semplice, zero servizi esterni.       |
-| better-sqlite3          | API sincrona veloce, transazioni, backup nativo, ecosistema maturo.    |
-| File system + Sharp     | Niente BLOB, thumbnail efficienti, backup file-based.                  |
-| FTS5                    | Ricerca locale veloce senza servizi di search.                         |
-| QR locali               | Funziona offline, nessuna dipendenza da API.                           |
-| React Query + URL state | Cache e filtri condivisibili senza stato globale complesso.            |
-| Grafici SVG custom      | Evita librerie pesanti e mantiene il controllo del design.             |
-| Service worker custom   | Navigazione network-first, fallback offline e cache media controllata. |
-| Utente Docker non root  | Riduce l'impatto di una compromissione; permessi volume documentati.   |
+| Decisione               | Motivazione                                                                                                                      |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Monolito Fastify + SPA  | Semplicità di deploy, un container, nessun CORS/proxy interno.                                                                   |
+| SQLite + WAL            | Dati locali, single user, backup semplice, zero servizi esterni.                                                                 |
+| better-sqlite3          | API sincrona veloce, transazioni, backup nativo, ecosistema maturo.                                                              |
+| File system + Sharp     | Niente BLOB, thumbnail efficienti, backup file-based.                                                                            |
+| FTS5                    | Ricerca locale veloce senza servizi di search.                                                                                   |
+| QR locali               | Funziona offline, nessuna dipendenza da API.                                                                                     |
+| React Query + URL state | Cache e filtri condivisibili senza stato globale complesso.                                                                      |
+| Grafici SVG custom      | Evita librerie pesanti e mantiene il controllo del design.                                                                       |
+| Service worker custom   | Navigazione network-first, fallback offline e cache media derivata rimossa su logout/401/cambio password; originali non cachati. |
+| Utente Docker non root  | Riduce l'impatto di una compromissione; permessi volume documentati.                                                             |
 
 Non sono stati introdotti Redis, PostgreSQL, coda di job, ORM, GraphQL, autenticazione OAuth o microservizi: non necessari per un singolo utente e un dataset di migliaia di righe.

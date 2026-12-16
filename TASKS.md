@@ -30,7 +30,7 @@
 - [x] Ricerca FTS5, filtri combinabili, ordinamento, paginazione, archivi
 - [x] Azioni massive: update, move, status, trash, restore, delete
 - [x] Fotografie: multipart, validazione Sharp, EXIF, display/thumbnail/originale, rotazione, riordino, principale, HEIC via heif-convert
-- [x] Media protetti da sessione e cache privata immutable
+- [x] Media protetti da sessione con `Cache-Control: private, no-store`; cache PWA derivata rimossa su logout/401/cambio password e originali esclusi dalla cache del service worker
 - [x] Posizioni gerarchiche, capienza/occupazione, foto posizione, storico, unpositioned
 - [x] Elenco/stampa QR locali e target con URL pubblico configurabile
 - [x] Dashboard e statistiche reali (distinzione NULL vs 0, crescita, occupazione, spesa per anno)
@@ -65,7 +65,7 @@
 ## Fase 4 — PWA, Docker, sicurezza — COMPLETATA
 
 - [x] Manifest, icone PNG/SVG generate localmente, standalone, apple-touch-icon
-- [x] Service worker custom: precache, navigazioni network-first, media cache-first, offline fallback
+- [x] Service worker custom: precache, navigazioni network-first, cache-first solo per media derivati (originali esclusi), offline fallback
 - [x] Pagina offline statica e test E2E del fallback
 - [x] Dockerfile multi-stage Alpine, non-root, tini, healthcheck, `/data`
 - [x] Compose con porta 3080→8080, volume configurabile, restart, env, healthcheck, logging
@@ -120,7 +120,11 @@
 
 - [x] Privacy F1 (#8) — implementazione e test: directory `700` e file `600` con `umask 077` e hardening all'avvio per dati, database/WAL/SHM, upload, loghi, foto posizioni, backup, tmp, download temporanei, restore e copie `*-pre-restore-*`; Dockerfile crea `/data` a `700`; documentazione aggiornata; 3 test dedicati in `backend/test/permissions.test.ts` (72 test backend totali).
 - [x] Privacy F1 (#8) — verifica manuale sul target ZimaOS (UID/GID `999:1000`) con l'immagine aggiornata: `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non produce output, directory `700` e file `600`; documentazione allineata e issue #8 chiusa il 16 dicembre 2026.
-- [ ] Privacy F2–F9 (#9–#16) — da pianificare secondo `PIANO.md` §3.8 e §4.2, verificando le dipendenze prima di ogni issue.
+- [x] Privacy F2 (#9) — implementazione e test: chiave API-Football spostata da `settings` a `/data/secrets/api-football.key` (`600` in directory `700`), esclusa da DB, backup, export, `settings.json`, manifest e risposte; migrazione legacy con bonifica `VACUUM`/checkpoint di DB/WAL/pagine libere; endpoint API-Football solo HTTPS in produzione con override HTTP solo test su loopback; UI aggiornata con avviso di revoca/rotazione; documentazione aggiornata (README, SECURITY, DATABASE, DEPLOYMENT, ARCHITECTURE, API, PIANO); 6 test dedicati in `backend/test/secrets.test.ts` (78 test backend totali in 9 file, 16/16 E2E verdi).
+- [ ] Privacy F2 (#9) — verifica manuale sul target ZimaOS rimandata: issue #9 aperta in review con label `in-review` dal 16 dicembre 2026 per poter proseguire (prosecuzione autorizzata dall'utente; chiudere come Done solo dopo la verifica o riaprire/segnalare se fallisce); eliminare dopo la rotazione gli eventuali backup creati prima dell'aggiornamento che contengono la vecchia chiave nel `database.sqlite`.
+- [x] Privacy F3 (#10) — implementazione e test: cache `kitvault-media` rimossa su logout, 401/sessione scaduta e cambio password con `caches.delete` e messaggio al service worker (pulizia metadati Workbox); `Clear-Site-Data: "cache"` su logout, cambio password e 401; media protetti con `Cache-Control: private, no-store`; originali esclusi dalla route cache-first del service worker; documentazione aggiornata (README, SECURITY, ARCHITECTURE, API, PIANO, AGENTS, TASKS); 2 nuovi test E2E su logout e sessione scaduta (78 test backend, 18/18 E2E verdi).
+- [ ] Privacy F3 (#10) — verifica manuale sul target ZimaOS da registrare: dopo l'aggiornamento dell'immagine, verificare su browser/PWA logout, sessione scaduta, cache rimossa e media non disponibile offline; chiudere #10 solo dopo la verifica o riaprire/segnalare se fallisce.
+- [ ] Privacy F4–F9 (#11–#16) — da pianificare secondo `PIANO.md` §3.8 e §4.2, verificando le dipendenze prima di ogni issue.
 
 ## Correzioni e decisioni rilevanti
 
@@ -131,6 +135,7 @@
 - La ricerca usa FTS5 con token prefissati; sincronizzazione esplicita dopo update di tag/patch/lookup.
 - Bulk edit esteso a squadra, brand, categoria, taglia, stato, autenticità, condizioni, utilizzo, preferita, stagione, nazione, campionato, tipologia, versione, vestibilità e personalizzata.
 - Permessi owner-only per dati e backup (F1): directory `700` e file `600` con `umask 077`, hardening all'avvio anche di dati preesistenti, copertura di upload, loghi, foto posizioni, duplicati, DB/WAL/SHM, backup, download temporanei, restore e copie pre-restore.
+- Cache media PWA (F3): `kitvault-media` contiene solo varianti derivate (non originali) ed è rimossa su logout, 401 e cambio password; i media protetti usano `Cache-Control: private, no-store` e logout/cambio password/401 inviano `Clear-Site-Data: "cache"`. Su dispositivi condivisi resta consigliato pulire i dati del sito/browser.
 - Import CSV: protezione CSV injection, gestione importi/date localizzate, duplicati con firma.
 - Backup: snapshot SQLite, ZIP validato, pre-backup, limite reale sui byte estratti, symlink/path traversal bloccati.
 - HEIC: Sharp non decodifica tutti i codec; l'app usa `heif-convert` quando disponibile e lo preferisce per HEIC/HEIF. Testato in Docker.

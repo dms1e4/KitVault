@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { normalizeExternalBaseUrl } from './lib/endpoint-url.js';
 import { ensurePrivateDir, secureDataTree, secureDatabaseFiles, setPrivateUmask } from './lib/permissions.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -72,17 +73,21 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
     logLevel: process.env.LOG_LEVEL ?? (env === 'test' ? 'silent' : 'info'),
     rateLimitWindowMs: intEnv(process.env.RATE_LIMIT_WINDOW_MS, 15 * 60 * 1000),
     rateLimitMaxAttempts: intEnv(process.env.RATE_LIMIT_MAX_ATTEMPTS, 8),
-    apiFootballBaseUrl: (process.env.API_FOOTBALL_BASE_URL?.trim() || 'https://v3.football.api-sports.io').replace(
-      /\/+$/,
-      '',
-    ),
-    apiFootballMediaBaseUrl: (process.env.API_FOOTBALL_MEDIA_BASE_URL?.trim() || 'https://media.api-sports.io').replace(
-      /\/+$/,
-      '',
-    ),
+    apiFootballBaseUrl: 'https://v3.football.api-sports.io',
+    apiFootballMediaBaseUrl: 'https://media.api-sports.io',
     startedAt: Date.now(),
     ...overrides,
   };
+  const baseUrlRaw =
+    overrides.apiFootballBaseUrl !== undefined
+      ? overrides.apiFootballBaseUrl.trim()
+      : process.env.API_FOOTBALL_BASE_URL?.trim() || 'https://v3.football.api-sports.io';
+  const mediaBaseUrlRaw =
+    overrides.apiFootballMediaBaseUrl !== undefined
+      ? overrides.apiFootballMediaBaseUrl.trim()
+      : process.env.API_FOOTBALL_MEDIA_BASE_URL?.trim() || 'https://media.api-sports.io';
+  config.apiFootballBaseUrl = normalizeExternalBaseUrl(baseUrlRaw, config.env, 'API_FOOTBALL_BASE_URL');
+  config.apiFootballMediaBaseUrl = normalizeExternalBaseUrl(mediaBaseUrlRaw, config.env, 'API_FOOTBALL_MEDIA_BASE_URL');
   config.dbPath = path.resolve(overrides.dbPath ?? config.dbPath);
   config.uploadsDir = path.resolve(overrides.uploadsDir ?? config.uploadsDir);
   config.backupsDir = path.resolve(overrides.backupsDir ?? config.backupsDir);
@@ -94,7 +99,14 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 
 export function ensureDirs(config: AppConfig): void {
   setPrivateUmask();
-  const roots = [config.dataDir, path.dirname(config.dbPath), config.uploadsDir, config.backupsDir, config.tmpDir];
+  const roots = [
+    config.dataDir,
+    path.join(config.dataDir, 'secrets'),
+    path.dirname(config.dbPath),
+    config.uploadsDir,
+    config.backupsDir,
+    config.tmpDir,
+  ];
   for (const dir of roots) ensurePrivateDir(dir);
   ensurePrivateDir(path.join(config.uploadsDir, 'teams'));
   ensurePrivateDir(path.join(config.uploadsDir, 'locations'));

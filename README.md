@@ -137,7 +137,7 @@ Tutti gli screenshot sono catturati dall'interfaccia reale con dati sintetici in
 ### Import, export e backup
 
 - Export CSV/JSON, modello CSV, import con anteprima, validazione, report errori e gestione duplicati.
-- Backup ZIP completo e consistente (snapshot SQLite + fotografie + configurazioni + versione schema), scaricabile o conservato sul server. Se è configurata una chiave API-Football, resta nel database incluso nel backup: conserva i backup in modo protetto.
+- Backup ZIP completo e consistente (snapshot SQLite + fotografie + configurazioni + versione schema), scaricabile o conservato sul server. La chiave API-Football è salvata in `/data/secrets/api-football.key` (file `600` in directory `700`) ed è esclusa da backup ed export; i backup creati prima del 16 dicembre 2026 possono invece contenerla nel DB: conservali in modo protetto, ruota la chiave ed eliminali.
 - Ripristino da interfaccia con validazione dell'archivio, conferma esplicita, backup preventivo e protezione da path traversal/symlink/zip bomb.
 - Backup server multipli con download ed eliminazione.
 
@@ -145,7 +145,7 @@ Tutti gli screenshot sono catturati dall'interfaccia reale con dati sintetici in
 
 - Design system con tema chiaro/scuro, palette neutra e accento verde, font Sora/Inter serviti localmente, icone Lucide.
 - Interfaccia completamente italiana, responsive, con barra inferiore su smartphone e pulsanti raggiungibili.
-- PWA installabile con service worker, pagina offline e cache delle risorse statiche.
+- PWA installabile con service worker, pagina offline e cache delle risorse statiche. Le varianti derivate dei media (thumbnail, display, loghi) sono in cache per la sessione attiva e vengono rimosse su logout, sessione scaduta e cambio password; gli originali non vengono mai memorizzati nella cache del service worker.
 - Skeleton loader, stati vuoti, feedback toast, conferme, animazioni leggere.
 
 ---
@@ -478,6 +478,8 @@ Note:
 
 Il service worker mette in cache le risorse statiche e mostra una pagina di fallback se il server locale non è raggiungibile. La lettura e la modifica dei dati richiedono il server: non è implementata una sincronizzazione offline.
 
+I media protetti non usano la cache HTTP del browser (`Cache-Control: private, no-store`); le varianti derivate visitate possono restare nella cache PWA `kitvault-media` mentre la sessione è attiva e vengono eliminate su logout, sessione scaduta (401) e cambio password, insieme a `Clear-Site-Data: "cache"` lato server. Gli originali non entrano mai nella cache del service worker. Su **dispositivi condivisi** fai logout, chiudi le schede e, se necessario, cancella i dati del sito/browser (o usa un profilo dedicato) per rimuovere eventuali copie residue gestite dal browser o da versioni precedenti; `Clear-Site-Data` e la PWA richiedono HTTPS (o loopback).
+
 Su desktop (Chrome/Edge) usa l'icona di installazione nella barra degli indirizzi, disponibile solo su HTTPS o `localhost`.
 
 ---
@@ -486,31 +488,31 @@ Su desktop (Chrome/Edge) usa l'icona di installazione nella barra degli indirizz
 
 Tutte le variabili possono essere impostate in `.env` o nell'ambiente del container.
 
-| Variabile                       | Default                              | Descrizione                                                                                    |
-| ------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `KITVAULT_PORT`                 | `3080`                               | Porta host pubblicata da Compose.                                                              |
-| `KITVAULT_DATA_DIR`             | `./data`                             | Cartella host montata su `/data`. ZimaOS: `/DATA/AppData/KitVault/data`.                       |
-| `KITVAULT_UID` / `KITVAULT_GID` | `1000`                               | Utente/gruppo con cui gira il container.                                                       |
-| `TZ`                            | `Europe/Rome`                        | Fuso orario per log e timestamp visualizzati.                                                  |
-| `DATA_DIR`                      | `/data`                              | Percorso dati **dentro** il container. Non cambiarlo con i volumi standard.                    |
-| `DB_PATH`                       | `$DATA_DIR/database/kitvault.sqlite` | Percorso database (override avanzato).                                                         |
-| `UPLOADS_DIR`                   | `$DATA_DIR/uploads`                  | Fotografie.                                                                                    |
-| `BACKUPS_DIR`                   | `$DATA_DIR/backups`                  | Backup salvati sul server.                                                                     |
-| `TMP_DIR`                       | `$DATA_DIR/tmp`                      | File temporanei di elaborazione.                                                               |
-| `FRONTEND_DIR`                  | `/app/frontend`                      | Build statica servita dal backend.                                                             |
-| `COOKIE_SECURE`                 | `false`                              | `true` dietro HTTPS.                                                                           |
-| `KITVAULT_SETUP_TOKEN`          | vuoto                                | Token richiesto per il setup iniziale remoto. Rimuovilo dopo il setup.                         |
-| `ALLOW_REMOTE_SETUP`            | `false`                              | Consente il setup senza token da IP non privati. Sconsigliato.                                 |
-| `MAX_UPLOAD_MB`                 | `25`                                 | Limite iniziale per fotografia (modificabile da UI).                                           |
-| `KEEP_ORIGINALS`                | `false`                              | Conserva gli originali caricati (modificabile da UI).                                          |
-| `SESSION_DAYS`                  | `30`                                 | Durata della sessione.                                                                         |
-| `LOG_LEVEL`                     | `info`                               | `debug`, `info`, `warn`, `error`.                                                              |
-| `TRUST_PROXY`                   | `true`                               | Fidati di `X-Forwarded-*` se dietro proxy. Disattiva se esposto direttamente e non necessario. |
-| `KITVAULT_NO_RESTART`           | `false`                              | Solo test/sviluppo: non terminare il processo dopo un ripristino.                              |
-| `SEED_PASSWORD`                 | —                                    | Usata solo dal comando seed.                                                                   |
-| `NODE_ENV`                      | —                                    | `production` in Docker.                                                                        |
-| `API_FOOTBALL_BASE_URL`         | `https://v3.football.api-sports.io`  | Override avanzato/test dell'endpoint API-Football; normalmente non impostare.                  |
-| `API_FOOTBALL_MEDIA_BASE_URL`   | `https://media.api-sports.io`        | Override avanzato/test della base URL dei loghi API-Football; normalmente non impostare.       |
+| Variabile                       | Default                              | Descrizione                                                                                                            |
+| ------------------------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `KITVAULT_PORT`                 | `3080`                               | Porta host pubblicata da Compose.                                                                                      |
+| `KITVAULT_DATA_DIR`             | `./data`                             | Cartella host montata su `/data`. ZimaOS: `/DATA/AppData/KitVault/data`.                                               |
+| `KITVAULT_UID` / `KITVAULT_GID` | `1000`                               | Utente/gruppo con cui gira il container.                                                                               |
+| `TZ`                            | `Europe/Rome`                        | Fuso orario per log e timestamp visualizzati.                                                                          |
+| `DATA_DIR`                      | `/data`                              | Percorso dati **dentro** il container. Non cambiarlo con i volumi standard.                                            |
+| `DB_PATH`                       | `$DATA_DIR/database/kitvault.sqlite` | Percorso database (override avanzato).                                                                                 |
+| `UPLOADS_DIR`                   | `$DATA_DIR/uploads`                  | Fotografie.                                                                                                            |
+| `BACKUPS_DIR`                   | `$DATA_DIR/backups`                  | Backup salvati sul server.                                                                                             |
+| `TMP_DIR`                       | `$DATA_DIR/tmp`                      | File temporanei di elaborazione.                                                                                       |
+| `FRONTEND_DIR`                  | `/app/frontend`                      | Build statica servita dal backend.                                                                                     |
+| `COOKIE_SECURE`                 | `false`                              | `true` dietro HTTPS.                                                                                                   |
+| `KITVAULT_SETUP_TOKEN`          | vuoto                                | Token richiesto per il setup iniziale remoto. Rimuovilo dopo il setup.                                                 |
+| `ALLOW_REMOTE_SETUP`            | `false`                              | Consente il setup senza token da IP non privati. Sconsigliato.                                                         |
+| `MAX_UPLOAD_MB`                 | `25`                                 | Limite iniziale per fotografia (modificabile da UI).                                                                   |
+| `KEEP_ORIGINALS`                | `false`                              | Conserva gli originali caricati (modificabile da UI).                                                                  |
+| `SESSION_DAYS`                  | `30`                                 | Durata della sessione.                                                                                                 |
+| `LOG_LEVEL`                     | `info`                               | `debug`, `info`, `warn`, `error`.                                                                                      |
+| `TRUST_PROXY`                   | `true`                               | Fidati di `X-Forwarded-*` se dietro proxy. Disattiva se esposto direttamente e non necessario.                         |
+| `KITVAULT_NO_RESTART`           | `false`                              | Solo test/sviluppo: non terminare il processo dopo un ripristino.                                                      |
+| `SEED_PASSWORD`                 | —                                    | Usata solo dal comando seed.                                                                                           |
+| `NODE_ENV`                      | —                                    | `production` in Docker.                                                                                                |
+| `API_FOOTBALL_BASE_URL`         | `https://v3.football.api-sports.io`  | Override test dell'endpoint API-Football; in produzione serve HTTPS, HTTP solo con `NODE_ENV=test` su loopback.        |
+| `API_FOOTBALL_MEDIA_BASE_URL`   | `https://media.api-sports.io`        | Override test della base URL loghi API-Football; in produzione serve HTTPS, HTTP solo con `NODE_ENV=test` su loopback. |
 
 Impostazioni modificabili dall'interfaccia (salvate nel database):
 
@@ -519,7 +521,7 @@ Impostazioni modificabili dall'interfaccia (salvate nel database):
 - Conservazione degli originali.
 - Dimensione massima upload (1–100 MB).
 - Formato predefinito etichette.
-- Chiave API-Football opzionale (salvata sul server, mai restituita dalla API; inclusa nei backup completi del database).
+- Chiave API-Football opzionale (salvata lato server in `/data/secrets/api-football.key` con permessi `600`, fuori dal database e da backup/export; mai restituita dalla API).
 - Tema chiaro/scuro/sistema (solo dispositivo).
 
 > La modifica di `MAX_UPLOAD_MB` e `KEEP_ORIGINALS` dall'ambiente definisce il valore iniziale; l'interfaccia ha precedenza dopo il primo salvataggio.
@@ -540,8 +542,9 @@ L'integrazione con [API-Football](https://www.api-football.com/) è **opzionale 
 **Privacy e sicurezza**
 
 - La chiave resta sul server: non viene mai restituita dalle API di KitVault, non viene mostrata dopo il salvataggio e non viene scritta nei log.
-- La chiave è salvata nella tabella `settings` del database locale: è quindi presente nello snapshot SQLite dei backup completi, ma non nei file `settings.json` o `manifest.json`. Conserva i backup in modo protetto; per rimuoverla usa **Rimuovi chiave**.
-- Le chiamate verso API-Football partono solo dal backend, solo dopo un'azione esplicita dell'utente e solo verso `https://v3.football.api-sports.io` con header `x-apisports-key`.
+- La chiave è salvata fuori dal database in `/data/secrets/api-football.key` (file `600` in directory `700`, escluso da backup, export, `settings.json` e manifest). Le versioni precedenti al 16 dicembre 2026 la salvavano nella tabella `settings`: all'avvio la chiave viene migrata nel file e DB/WAL/pagine libere vengono bonificati, ma i backup già creati prima dell'aggiornamento possono ancora contenerla nel proprio `database.sqlite`. Il file segreto non è cifrato at-rest: protegge da backup/export ma resta leggibile a chi ha accesso allo stesso UID, a root o al disco.
+- Le chiamate verso API-Football partono solo dal backend, solo dopo un'azione esplicita dell'utente e solo verso endpoint HTTPS (`https://v3.football.api-sports.io` e `https://media.api-sports.io` predefiniti) con header `x-apisports-key`. In produzione `http://` viene rifiutato; gli override di test sono ammessi solo con `NODE_ENV=test` e verso loopback.
+- **Revoca o rotazione della chiave:** rimuovila con **Rimuovi chiave** in Impostazioni, revocala su API-Football, elimina i backup, le copie `*-pre-restore-*`, gli export e le copie host creati prima dell'aggiornamento o che possono contenerla; poi inserisci la nuova chiave e crea un nuovo backup.
 - I loghi vengono scaricati dal server esclusivamente da `https://media.api-sports.io`, validati con Sharp e salvati in `uploads/teams/` come WebP. Il browser non contatta la CDN esterna e non c'è hotlink.
 - Nessuna telemetria, nessun invio automatico di dati, nessuna chiamata in background.
 - I loghi e i nomi importati restano nel tuo database e nei backup anche se in futuro rimuovi la chiave.
@@ -573,6 +576,8 @@ Con il compose predefinito:
 │   └── teams/                      # loghi squadre (WebP)
 ├── backups/
 │   └── kitvault-backup-*.zip
+├── secrets/
+│   └── api-football.key            # chiave API-Football (600, esclusa da backup/export)
 └── tmp/
 ```
 
@@ -581,7 +586,7 @@ Con il compose predefinito:
 - Il database usa WAL: copiare solo il file `.sqlite` a caldo non è sufficiente. Usa il backup integrato.
 - La build Docker non contiene dati. Un aggiornamento dell'immagine o la ricreazione del container non tocca il volume montato su `/data`.
 - Lo schema corrente è **v2** (loghi e riferimenti esterni squadre); le migrazioni sono additive e applicate all'avvio. Prima di un aggiornamento importante crea sempre un backup verificato.
-- La chiave API-Football è un segreto locale: non lasciarla in backup condivisi o repository pubblici. Gli screenshot e le fixture del progetto usano solo valori sintetici.
+- La chiave API-Football è un segreto locale in `/data/secrets/api-football.key` (escluso da backup/export, ma non cifrato at-rest): non lasciarla in copie condivise o repository pubblici e ruota/elimina i backup storici che possono contenerla. Gli screenshot e le fixture del progetto usano solo valori sintetici.
 
 ---
 
@@ -601,6 +606,8 @@ Il backup include:
 - `uploads/` con tutte le fotografie;
 - `manifest.json` con versione app, versione schema, data e impostazioni;
 - `settings.json`.
+
+La chiave API-Football non è inclusa nel backup: vive in `/data/secrets/api-football.key` ed è esclusa anche da export e copie temporanee; `manifest.json` e `settings.json` riportano solo `apiFootballConfigured`. Il ripristino non modifica il file segreto corrente: se sposti il backup su un'altra installazione reinserisci la chiave. I backup storici creati prima del 16 dicembre 2026 possono contenere la vecchia chiave in `database.sqlite` (anche se rimossa dalla UI): conservali come segreti, ruota la chiave ed eliminali. Al ripristino di un backup storico i residui vengono bonificati all'avvio, ma il file ZIP originale resta segreto.
 
 Il ripristino rifiuta path traversal, percorsi assoluti, symlink, file inattesi, archivi troppo grandi o privi del database. La versione schema del backup deve essere compatibile con l'app installata.
 
@@ -675,6 +682,7 @@ Pur essendo pensata per un home server, KitVault implementa:
 - Upload validati tramite decodifica reale (Sharp) e limiti di dimensione, numero e pixel; SVG e formati non previsti rifiutati.
 - Path traversal bloccato per file statici e archivi di backup; symlink rifiutati in ripristino; limiti di dimensione anche sui byte realmente estratti.
 - Helmet/CSP, `X-Content-Type-Options`, `Referrer-Policy`, `frame-ancestors 'none'`, isolamento delle immagini.
+- Media protetti serviti con `Cache-Control: private, no-store`; la cache PWA `kitvault-media` contiene solo varianti derivate (non gli originali) e viene rimossa su logout, 401/sessione scaduta e cambio password, insieme a `Clear-Site-Data: "cache"` su logout/cambio password/401.
 - Nessun segreto hardcoded, nessuna telemetria e nessun servizio cloud obbligatorio. Integrazioni esterne solo opzionali e on-demand; chiavi API custodite lato server e mai restituite dalle API.
 - Logo squadra e upload immagini validati con Sharp (PNG/JPEG/WebP; SVG rifiutato) e salvati come file casuali in `uploads/teams/`; nessun BLOB nel database.
 
@@ -686,6 +694,7 @@ Raccomandazioni:
 - Mantieni backup regolari e aggiorna periodicamente l'immagine.
 - Non impostare `ALLOW_REMOTE_SETUP=true` se non strettamente necessario.
 - Se KitVault è esposto direttamente senza proxy, valuta `TRUST_PROXY=false`.
+- Su dispositivi condivisi, dopo il logout pulisci anche i dati del sito/browser se necessario (o usa un profilo dedicato) e prediligi HTTPS per abilitare `Clear-Site-Data` e la PWA.
 
 ---
 
@@ -711,7 +720,7 @@ Altri dati:
 - Dopo un carico HTTP intenso il processo Node può trattenere memoria (RSS ~350 MB in ambiente di test); il valore a riposo a freddo resta ben sotto i 150 MB richiesti. Non è stato osservato un crecimiento continuo del consumo.
 - Immagine Docker: la dimensione dipende da piattaforma e builder. Misure rilevate: **~240 MiB** (`251.982.249` byte) su ZimaOS `linux/amd64` con legacy builder e **~356 MiB** (`373.132.365` byte) su Docker Desktop `linux/arm64`. Il target preferibile <300 MB è quindi rispettato sulla build `amd64` del ZimaOS, mentre la build locale ARM64 resta sopra la soglia; Node 22 Alpine, moduli nativi Sharp/better-sqlite3 e libheif/tzdata sono inclusi. Vedi limiti noti.
 
-Ottimizzazioni implementate: WAL, indici, FTS5, paginazione server-side, thumbnail WebP, lazy loading immagini e pagine, debounce ricerca, cache HTTP immutable per asset con hash e media, transazioni per operazioni massive, `sharp` caricato in modo lazy solo al primo upload, compressione HTTP, immagini a dimensione controllata.
+Ottimizzazioni implementate: WAL, indici, FTS5, paginazione server-side, thumbnail WebP, lazy loading immagini e pagine, debounce ricerca, cache HTTP immutable per asset con hash, cache-first PWA solo per media derivati (originali esclusi e cache rimossa su logout/401/cambio password), media protetti senza cache HTTP persistente, transazioni per operazioni massive, `sharp` caricato in modo lazy solo al primo upload, compressione HTTP, immagini a dimensione controllata.
 
 ---
 
@@ -743,8 +752,8 @@ I test E2E creano un'istanza isolata su `http://127.0.0.1:3100` con database in 
 
 Risultati attuali (16/12/2026):
 
-- **72 test backend** superati in 8 file (auth, CRUD, ID, validazione, ricerca, filtri, foto/EXIF, posizioni/cicli, spostamenti, cestino, import/export, backup/ripristino, permessi `700`/`600` di dati e backup, statistiche, persistenza, squadre/loghi, API-Football con server HTTP mock, migrazione v1→v2).
-- **16 test E2E** superati su Chromium desktop (1440×1000) e iPhone 13 emulato, inclusi PWA, fallback offline, sidebar nella stampa etichette, inserimento rapido predefinito, logo manuale e flusso UI completo API-Football con mock locale.
+- **78 test backend** superati in 9 file (auth, CRUD, ID, validazione, ricerca, filtri, foto/EXIF, posizioni/cicli, spostamenti, cestino, import/export, backup/ripristino, permessi `700`/`600` di dati e backup, segreto API-Football/migrazione/HTTPS, header `Clear-Site-Data`/`Cache-Control: private, no-store`, statistiche, persistenza, squadre/loghi, API-Football con server HTTP mock, migrazione v1→v2).
+- **18 test E2E** superati su Chromium desktop (1440×1000) e iPhone 13 emulato, inclusi PWA, fallback offline, pulizia cache media su logout e sessione scaduta (media non disponibili offline), sidebar nella stampa etichette, inserimento rapido predefinito, logo manuale e flusso UI completo API-Football con mock locale.
 - Lint, typecheck, build di produzione e test Docker/HEIC sul ZimaCube completati senza errori; validazione completa del dispositivo ancora da ripetere dopo l'ultimo aggiornamento.
 
 ---
@@ -764,7 +773,7 @@ KitVault/
 │   │   ├── index.ts
 │   │   ├── seed.ts
 │   │   └── bench.ts
-│   └── test/             # 72 test, inclusi permessi, team e mock HTTP API-Football
+│   └── test/             # 78 test, inclusi permessi, segreto, team e mock HTTP API-Football
 ├── frontend/             # React + Vite + Tailwind + PWA
 │   ├── src/
 │   │   ├── components/   # UI, layout, shirts, teams/FootballImportModal
@@ -860,7 +869,7 @@ Dopo troppi tentativi errati il login è bloccato per 15 minuti (configurabile c
 
 ### Le immagini non si caricano
 
-I file sono protetti da autenticazione: verifica di essere loggato. Controlla che il volume `uploads` sia presente e che i file esistano. La cache del browser può essere invalidata al cambio di URL (i nomi file sono casuali).
+I file sono protetti da autenticazione: verifica di essere loggato. Controlla che il volume `uploads` sia presente e che i file esistano. I media non usano cache HTTP persistente; se dopo un aggiornamento o logout un'immagine resta visibile da una copia locale, ricarica la pagina e cancella i dati del sito/browser (su dispositivi condivisi fallo comunque dopo il logout).
 
 ### HEIC non supportato
 
@@ -902,7 +911,7 @@ Ricarica due volte, oppure cancella i dati del sito e reinstalla. Il service wor
 - **Import**: fino a 25 MB / 20.000 righe per operazione; le fotografie si trasferiscono solo tramite backup.
 - **Ripristino**: richiede il riavvio dell'app per riaprire il database; il backup preventivo è sempre creato.
 - **AI e app native non sono nella 1.0:** il riconoscimento fotografico con AI (API compatibili OpenAI o modello locale) e le app standalone macOS/Windows sono obiettivi futuri documentati in [PIANO.md](PIANO.md) e [docs/ROADMAP.md](docs/ROADMAP.md), non funzionalità già disponibili. Marketplace, scraping, aggiornamento automatico dei valori e social restano fuori scope.
-- **API-Football** è opzionale: richiede connessione a Internet del server, una chiave dell'utente e rispetta i limiti del piano API-Football. La chiave è salvata nel database locale e quindi inclusa nei backup completi; non è necessaria per usare KitVault.
+- **API-Football** è opzionale: richiede connessione a Internet del server, una chiave dell'utente e rispetta i limiti del piano API-Football. La chiave è salvata in `/data/secrets/api-football.key` (fuori da DB e backup, ma non cifrata at-rest); non è necessaria per usare KitVault.
 - **HTTPS/PWA** richiede una configurazione esterna (Tailscale o reverse proxy); HTTP in LAN resta utilizzabile per l'uso quotidiano ma non per installazione PWA/fotocamera su iOS.
 
 ---

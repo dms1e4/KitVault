@@ -17,6 +17,7 @@ Browser / iPhone
 │   ├─ database/kitvault.sqlite (WAL)    │
 │   ├─ uploads/                          │
 │   ├─ backups/                          │
+│   ├─ secrets/api-football.key (600)    │
 │   └─ tmp/                              │
 └────────────────────────────────────────┘
 ```
@@ -151,8 +152,8 @@ I nomi esatti dei menu variano tra versioni di ZimaOS; in caso di assenza dell'i
 
 KitVault applica permessi **owner-only** ai dati persistenti:
 
-- directory `700`: `data`, `database`, `uploads`, `uploads/teams`, `uploads/locations`, `backups`, `tmp`, directory delle magliette e copie `*-pre-restore-*`;
-- file `600`: `kitvault.sqlite`, `-wal`, `-shm`, `-journal`, fotografie e originali, loghi, foto posizioni, backup ZIP, download temporanei, archivi di ripristino estratti e file pre-restore.
+- directory `700`: `data`, `database`, `secrets`, `uploads`, `uploads/teams`, `uploads/locations`, `backups`, `tmp`, directory delle magliette e copie `*-pre-restore-*`;
+- file `600`: `kitvault.sqlite`, `-wal`, `-shm`, `-journal`, fotografie e originali, loghi, foto posizioni, backup ZIP, download temporanei, archivi di ripristino estratti, copie pre-restore e il file segreto `secrets/api-football.key` (escluso da backup/export).
 
 All'avvio il processo imposta `umask 077`, crea le directory mancanti (incluse `uploads/teams` e `uploads/locations`) e corregge ricorsivamente i permessi dei dati esistenti creati da versioni precedenti (tipicamente `755`/`644`), senza seguire symlink. Le nuove scritture usano mode espliciti anche per backup, download temporanei, restore e duplicati. Se `chmod` non è possibile (permessi insufficienti, volume in sola lettura o filesystem non supportato) l'avvio o l'operazione fallisce in modo esplicito invece di lasciare dati esposti.
 
@@ -211,7 +212,11 @@ L'app funziona in LAN senza Internet e senza API esterne. Solo se configuri la c
 - `https://v3.football.api-sports.io` (metadati squadre/campionati/stato account);
 - `https://media.api-sports.io` (download dei loghi, poi salvati in `uploads/teams/`).
 
-La chiave è salvata nella tabella `settings` del database locale e quindi inclusa nello snapshot SQLite dei backup completi (non in `settings.json`/manifest): proteggi i backup e rimuovila dalla UI quando non serve. Nessun dato viene inviato se non dopo azione esplicita dell'utente.
+La chiave è salvata fuori dal database in `/data/secrets/api-football.key` (file `600` in directory `700`), quindi **non** entra nei backup ZIP né negli export; `manifest.json` e `settings.json` contengono solo `apiFootballConfigured`. Il file non è cifrato at-rest: protegge da backup/copie condivise ma resta leggibile all'UID del container, a root o a chi accede al disco. All'avvio le installazioni con la vecchia `settings.apiFootballKey` vengono migrate nel file e DB/WAL/pagine libere vengono bonificati; i backup ZIP creati prima dell'aggiornamento possono ancora contenere la vecchia chiave nel `database.sqlite` e vanno eliminati dopo la rotazione.
+
+In produzione `API_FOOTBALL_BASE_URL` e `API_FOOTBALL_MEDIA_BASE_URL` devono essere HTTPS; un override `http://` viene rifiutato all'avvio. Gli override HTTP sono consentiti solo con `NODE_ENV=test` e solo verso loopback (`localhost`/`127.0.0.1`/`::1`) per i test automatici. Nessun dato viene inviato se non dopo azione esplicita dell'utente.
+
+**Revoca/rotazione della chiave:** in Impostazioni → Preferenze → API-Football premi **Rimuovi chiave** (il file locale viene sovrascritto e rimosso), revoca la chiave sul sito API-Football, elimina backup, copie `*-pre-restore-*`, export e copie host precedenti che possono contenerla, poi inserisci la nuova chiave e crea un nuovo backup.
 
 ## 5. HTTPS, Tailscale e accesso remoto
 
@@ -220,8 +225,9 @@ La chiave è salvata nella tabella `settings` del database locale e quindi inclu
 - Service worker e installazione PWA richiedono un **contesto sicuro**.
 - Safari su iPhone limita fotocamera e alcune API senza HTTPS.
 - Cookie `Secure` funzionano solo su HTTPS.
+- `Clear-Site-Data: "cache"` su logout/cambio password/401 è efficace solo in contesti sicuri (HTTPS o loopback); il client rimuove comunque la cache applicativa e i media non usano cache HTTP persistente.
 
-L'uso in HTTP sulla LAN è possibile per la navigazione normale, ma non consigliato per l'installazione PWA.
+L'uso in HTTP sulla LAN è possibile per la navigazione normale, ma non consigliato per l'installazione PWA. Su dispositivi condivisi, dopo il logout, valuta di cancellare anche i dati del sito/browser (o usa un profilo dedicato) per rimuovere eventuali copie residue gestite dal browser.
 
 ### 5.2 Tailscale Serve (consigliato)
 
@@ -302,6 +308,8 @@ LOG_LEVEL=info
 TRUST_PROXY=true
 ```
 
+Per API-Football gli endpoint predefiniti sono già HTTPS; `API_FOOTBALL_BASE_URL` e `API_FOOTBALL_MEDIA_BASE_URL` sono override di test e in produzione accettano solo `https://`.
+
 ### Setup iniziale
 
 - Da LAN: apri l'URL e crea l'account.
@@ -316,7 +324,7 @@ TRUST_PROXY=true
 2. Crea backup o scarica il backup completo (include database, fotografie, foto posizioni e loghi squadre in `uploads/teams/`).
 3. Salva una copia dello ZIP **fuori dal server** (altro disco, NAS, cloud crittografato personale).
 4. Conserva almeno un backup precedente a ogni aggiornamento.
-5. Se hai configurato una chiave API-Football, è contenuta nello snapshot SQLite del backup: proteggi lo ZIP come file sensibile oppure rimuovi la chiave dalla UI prima del backup se non vuoi includerla. Non è presente in `settings.json`/manifest.
+5. La chiave API-Football è salvata in `/data/secrets/api-football.key` (escluso da backup/export) e non è contenuta nello ZIP; `settings.json` e manifest riportano solo il flag `apiFootballConfigured`. I backup creati prima del 16 dicembre 2026 possono invece contenere la vecchia chiave nel `database.sqlite`: proteggi quei file come segreti, ruota la chiave ed eliminali. Il ripristino non modifica il segreto corrente; su un'altra installazione reinserisci la chiave.
 
 Sul server i backup sono creati con mode `600` in `backups/` (`700`); anche i download temporanei, gli archivi di ripristino estratti e le copie `*-pre-restore-*` restano `600` in directory `700` e vengono rimossi al termine delle operazioni temporanee. Le copie esportate fuori dal server non sono gestite dall'app: applica permessi ristretti o cifratura sul supporto di destinazione.
 

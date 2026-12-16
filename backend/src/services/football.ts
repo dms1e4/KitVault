@@ -16,7 +16,7 @@ import {
   testApiFootballConnection,
   type ApiFootballTeamData,
 } from './api-football.js';
-import { getApiFootballKey } from './settings.js';
+import { getApiFootballKey } from './secrets.js';
 import { storeTeamLogo } from './teams.js';
 
 interface ExistingTeamRow {
@@ -30,8 +30,8 @@ interface ExistingTeamRow {
 export type FootballImportSource =
   { type: 'search'; query: string } | { type: 'league'; leagueId: number; season: number };
 
-function requireApiFootballKey(db: Db): string {
-  const key = getApiFootballKey(db);
+function requireApiFootballKey(config: AppConfig): string {
+  const key = getApiFootballKey(config);
   if (!key) {
     throw new AppError(
       400,
@@ -67,24 +67,24 @@ function annotateCandidate(db: Db, team: ApiFootballTeamData): FootballTeamCandi
   };
 }
 
-export async function getFootballStatus(db: Db, config: AppConfig): Promise<ApiFootballStatus> {
-  const key = requireApiFootballKey(db);
+export async function getFootballStatus(config: AppConfig): Promise<ApiFootballStatus> {
+  const key = requireApiFootballKey(config);
   const account = await testApiFootballConnection(config, key);
   return { configured: true, ...account };
 }
 
 export async function searchFootballTeams(db: Db, config: AppConfig, query: string): Promise<FootballTeamCandidate[]> {
-  const key = requireApiFootballKey(db);
+  const key = requireApiFootballKey(config);
   const teams = await searchApiFootballTeams(config, key, query);
   return teams.map((team) => annotateCandidate(db, team));
 }
 
 export async function searchFootballLeagues(
-  db: Db,
+  _db: Db,
   config: AppConfig,
   query: string,
 ): Promise<FootballLeagueCandidate[]> {
-  const key = requireApiFootballKey(db);
+  const key = requireApiFootballKey(config);
   return searchApiFootballLeagues(config, key, query);
 }
 
@@ -94,7 +94,7 @@ export async function getFootballTeamsByLeague(
   leagueId: number,
   season: number,
 ): Promise<FootballTeamCandidate[]> {
-  const key = requireApiFootballKey(db);
+  const key = requireApiFootballKey(config);
   const teams = await getApiFootballTeamsByLeague(config, key, leagueId, season);
   return teams.map((team) => annotateCandidate(db, team));
 }
@@ -110,7 +110,7 @@ export async function importFootballTeams(
   source: FootballImportSource,
   externalIds: string[],
 ): Promise<FootballImportResult> {
-  const key = requireApiFootballKey(db);
+  const key = requireApiFootballKey(config);
   const providerTeams =
     source.type === 'search'
       ? await searchApiFootballTeams(config, key, source.query)

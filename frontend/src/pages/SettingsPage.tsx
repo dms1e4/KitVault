@@ -35,6 +35,7 @@ import { useAuth } from '@/lib/auth';
 import { useDocumentTitle, useSettings } from '@/lib/queries';
 import { useTheme } from '@/lib/theme';
 import { api } from '@/lib/api';
+import { clearMediaCache } from '@/lib/pwa-cache';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn, downloadByAnchor, formatBytes, formatDateTime, formatNumber } from '@/lib/utils';
 import { t } from '@/i18n/it';
@@ -209,6 +210,7 @@ export default function SettingsPage() {
         method: 'POST',
         body: { currentPassword: passwords.current, newPassword: passwords.next },
       });
+      await clearMediaCache();
       setPasswords({ current: '', next: '', confirm: '' });
       toast.success(t('settings.passwordChanged'));
     } catch (error) {
@@ -572,6 +574,7 @@ export default function SettingsPage() {
                   )}
                 </div>
               ) : null}
+              <p className="mt-3 text-[11px] leading-5 text-muted">{t('settings.footballRevocationHint')}</p>
             </SectionCard>
           </div>
 

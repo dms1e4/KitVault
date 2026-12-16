@@ -83,7 +83,7 @@ Queste voci non sono implementate e non devono essere considerate promesse. Sono
 **Privacy delle API**
 
 - [ ] Chiavi e segreti mai nei log, nei crash report, negli screenshot o nei file di configurazione condivisi; nelle app native usare Portachiavi macOS / Windows Credential Manager, sul server valutare storage segreto separato o cifratura rispetto al DB.
-- [ ] I backup completi non dovrebbero contenere segreti in chiaro: valutare esclusione, cifratura o avviso esplicito e test coerenti (oggi la chiave API-Football è nel DB incluso nel backup, documentato).
+- [ ] I backup completi non dovrebbero contenere segreti in chiaro: la chiave API-Football è ora in un file locale escluso da backup/export (F2); restano da valutare cifratura at-rest e la gestione dei backup storici creati prima del 16 dicembre 2026, che possono ancora contenere la vecchia chiave nel DB.
 - [ ] Ogni integrazione esterna è opt-in, disattivata per default, con elenco chiaro di host contattati e dati inviati; nessuna chiamata in background senza consenso.
 - [ ] Timeout, limiti di dimensione, allowlist di domini, validazione delle risposte, redazione log e pulsante di revoca della chiave.
 - [ ] Nessuna telemetria, analytics, crash reporting remoto o pubblicità. Eventuali metriche solo self-hosted e opt-in.

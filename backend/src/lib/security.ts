@@ -6,6 +6,7 @@ import type { SessionRow } from '../lib/auth.js';
 import type { AuthUser } from '@kitvault/shared';
 
 export const SESSION_COOKIE = 'kitvault_session';
+export const CLEAR_SITE_DATA_CACHE = '"cache"';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -110,10 +111,12 @@ export function registerSecurityHooks(app: FastifyInstance): void {
 
     const token = request.cookies[SESSION_COOKIE];
     if (!token) {
+      reply.header('Clear-Site-Data', CLEAR_SITE_DATA_CACHE);
       throw new AppError(401, 'unauthorized', 'Accesso richiesto');
     }
     const session = app.ctx.validateSession(token);
     if (!session) {
+      reply.header('Clear-Site-Data', CLEAR_SITE_DATA_CACHE);
       if (path.startsWith('/media/')) {
         clearSessionCookie(request, reply, app.ctx.config.cookieSecure);
       }

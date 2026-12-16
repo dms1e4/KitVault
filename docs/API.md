@@ -35,11 +35,11 @@ Codici HTTP usati: `200`, `201`, `204`, `400`, `401`, `403`, `404`, `409`, `413`
 
 ## 3. Autenticazione
 
-| Metodo | Percorso             | Descrizione                                                          |
-| ------ | -------------------- | -------------------------------------------------------------------- |
-| GET    | `/api/auth/me`       | Utente corrente, `csrfToken`, versione/schema.                       |
-| POST   | `/api/auth/logout`   | Elimina la sessione e cancella il cookie.                            |
-| POST   | `/api/auth/password` | Body `{ currentPassword, newPassword }`; invalida le altre sessioni. |
+| Metodo | Percorso             | Descrizione                                                                                             |
+| ------ | -------------------- | ------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/auth/me`       | Utente corrente, `csrfToken`, versione/schema.                                                          |
+| POST   | `/api/auth/logout`   | Elimina la sessione, cancella il cookie e invia `Clear-Site-Data: "cache"`.                             |
+| POST   | `/api/auth/password` | Body `{ currentPassword, newPassword }`; invalida le altre sessioni e invia `Clear-Site-Data: "cache"`. |
 
 Esempio setup:
 
@@ -237,7 +237,7 @@ La risposta LocationDto include `path`, `depth`, `directShirtCount`, `shirtCount
 
 ### 7.1 API-Football (opzionale)
 
-Le chiamate al provider avvengono solo lato server verso `https://v3.football.api-sports.io` con header `x-apisports-key`; la chiave si configura dalle Impostazioni (`PATCH /api/settings` con `apiFootballKey`; `null` la rimuove) e non viene mai restituita. Senza chiave configurata gli endpoint rispondono `400 api_football_not_configured`. L'API `/teams` richiede almeno un parametro: sono supportate la ricerca per nome (min. 3 caratteri) e l'import per campionato + stagione. I loghi vengono scaricati esclusivamente da `https://media.api-sports.io`, validati con Sharp e salvati localmente in `uploads/teams/`; nessun hotlink.
+Le chiamate al provider avvengono solo lato server verso endpoint HTTPS validati (`https://v3.football.api-sports.io` con header `x-apisports-key`); la chiave si configura dalle Impostazioni (`PATCH /api/settings` con `apiFootballKey`; `null` la rimuove), è salvata in `/data/secrets/api-football.key` (esclusa da backup/export) e non viene mai restituita. In produzione gli override `http://` sono rifiutati; HTTP è ammesso solo nei test su loopback. Senza chiave configurata gli endpoint rispondono `400 api_football_not_configured`. L'API `/teams` richiede almeno un parametro: sono supportate la ricerca per nome (min. 3 caratteri) e l'import per campionato + stagione. I loghi vengono scaricati esclusivamente da `https://media.api-sports.io` (stessa validazione HTTPS e allowlist di origine), validati con Sharp e salvati localmente in `uploads/teams/`; nessun hotlink.
 
 | Metodo | Percorso                                     | Descrizione                                                                                                                                                                                   |
 | ------ | -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -312,15 +312,15 @@ Limiti import: 25 MB di contenuto, 20.000 righe. Limite restore: 12 GB di archiv
 
 ## 12. Impostazioni e manutenzione
 
-| Metodo | Percorso                    | Descrizione                                                                                                                                    |
-| ------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/settings`             | Impostazioni, versione, schema, spazio occupato. Include `apiFootballConfigured` (mai la chiave).                                              |
-| PATCH  | `/api/settings`             | `{ collectionTitle?, publicBaseUrl?, keepOriginals?, maxUploadMb?, labelPreset?, apiFootballKey? }`; `apiFootballKey: null` rimuove la chiave. |
-| POST   | `/api/settings/maintenance` | Body `{ action: 'optimize'\|'vacuum'\|'rebuild-fts'\|'clean-orphans' }`; `clean-orphans` pulisce anche i loghi in `uploads/teams/`.            |
+| Metodo | Percorso                    | Descrizione                                                                                                                                                             |
+| ------ | --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/settings`             | Impostazioni, versione, schema, spazio occupato. Include `apiFootballConfigured` (mai la chiave).                                                                       |
+| PATCH  | `/api/settings`             | `{ collectionTitle?, publicBaseUrl?, keepOriginals?, maxUploadMb?, labelPreset?, apiFootballKey? }`; `apiFootballKey` scrive il file segreto locale, `null` lo rimuove. |
+| POST   | `/api/settings/maintenance` | Body `{ action: 'optimize'\|'vacuum'\|'rebuild-fts'\|'clean-orphans' }`; `clean-orphans` pulisce anche i loghi in `uploads/teams/`.                                     |
 
 ## 13. File e frontend
 
-- `GET /media/*` — fotografie, foto posizioni e loghi squadre (`/media/teams/<file>.webp`), protetti da sessione, cache privata immutable.
+- `GET /media/*` — fotografie, foto posizioni e loghi squadre (`/media/teams/<file>.webp`), protetti da sessione e serviti con `Cache-Control: private, no-store`; gli originali non sono memorizzati nella cache PWA e la cache `kitvault-media` viene rimossa su logout, 401 e cambio password. Le risposte 401 delle aree protette inviano `Clear-Site-Data: "cache"`.
 - `GET /` e route SPA — frontend compilato servito dal backend; fallback `index.html`.
 - Asset con hash in `/assets/*` — cache pubblica 1 anno.
 - `GET /api/health` — healthcheck container, senza autenticazione.

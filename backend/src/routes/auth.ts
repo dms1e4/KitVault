@@ -4,7 +4,13 @@ import type { AppContext } from '../context.js';
 import { badRequest, conflict, unauthorized, tooManyRequests } from '../lib/errors.js';
 import { createSession, deleteExpiredSessions, deleteSession, hashPassword, verifyPassword } from '../lib/auth.js';
 import { parseOrThrow } from '../lib/validate.js';
-import { assertSetupAllowed, clearSessionCookie, requireUser, setSessionCookie } from '../lib/security.js';
+import {
+  assertSetupAllowed,
+  CLEAR_SITE_DATA_CACHE,
+  clearSessionCookie,
+  requireUser,
+  setSessionCookie,
+} from '../lib/security.js';
 
 const DUMMY_HASH = `scrypt$16384$8$1$${Buffer.alloc(16).toString('base64')}$${Buffer.alloc(64).toString('base64')}`;
 
@@ -136,10 +142,11 @@ export async function authRoutes(app: FastifyInstance, ctx: AppContext): Promise
     const token = request.cookies['kitvault_session'];
     if (token) deleteSession(ctx.db, token);
     clearSessionCookie(request, reply, ctx.config.cookieSecure);
+    reply.header('Clear-Site-Data', CLEAR_SITE_DATA_CACHE);
     return reply.code(204).send();
   });
 
-  app.post('/api/auth/password', async (request) => {
+  app.post('/api/auth/password', async (request, reply) => {
     const user = requireUser(request);
     const input = parseOrThrow(passwordChangeSchema, request.body);
     const row = ctx.db.prepare('SELECT password_hash FROM users WHERE id = ?').get(user.id) as
@@ -155,6 +162,7 @@ export async function authRoutes(app: FastifyInstance, ctx: AppContext): Promise
     if (request.authSession) {
       ctx.db.prepare('DELETE FROM sessions WHERE user_id = ? AND id != ?').run(user.id, request.authSession.id);
     }
+    reply.header('Clear-Site-Data', CLEAR_SITE_DATA_CACHE);
     return { ok: true };
   });
 

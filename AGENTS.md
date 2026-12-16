@@ -154,12 +154,13 @@ npm run build
 
 ## Stato attuale / limiti noti
 
-- 72 test backend in 8 file + 16 E2E (Chromium desktop/iPhone emulato) passano.
+- 78 test backend in 9 file + 18 E2E (Chromium desktop/iPhone emulato) passano.
   Schema corrente v2 (loghi squadre e riferimenti API-Football). API-Football è
-  opzionale, con chiave lato server inseribile dalla UI; i test usano mock HTTP,
-  la verifica live richiede la chiave dell'utente. Dati, upload, backup, tmp e
-  database sono creati con permessi owner-only 700/600 (F1 chiuso con verifica
-  sul target ZimaOS, issue #8).
+  opzionale, con chiave salvata fuori dal DB in `/data/secrets/api-football.key`
+  (`600` in directory `700`, esclusa da backup/export) e inseribile dalla UI; i
+  test usano mock HTTP solo su loopback in ambiente test. Dati, upload, backup,
+  tmp, database e segreto sono creati con permessi owner-only 700/600 (F1 chiuso
+  con verifica sul target ZimaOS, issue #8).
 - Immagine Docker variabile per piattaforma/builder: ~240 MiB su ZimaOS
   `linux/amd64` (legacy builder, sotto il target <300 MB) e ~356 MiB su Docker
   Desktop `linux/arm64`. La UI include screenshot in `docs/screenshots/`.
@@ -170,8 +171,20 @@ npm run build
   App native standalone macOS/Windows e riconoscimento fotografico AI sono
   obiettivi futuri non implementati, documentati in `PIANO.md` e `docs/ROADMAP.md`.
 - Privacy: nessuna telemetria; integrazioni esterne solo opt-in e su azione
-  esplicita. La chiave API-Football è nel DB locale e quindi nei backup completi
-  (non in `settings.json`/manifest): non esporla in log, screenshot o fixture.
+  esplicita. La chiave API-Football vive in `/data/secrets/api-football.key`
+  (`600` in directory `700`) ed è esclusa da DB, backup, export, `settings.json`,
+  manifest, risposte API e log; i backup creati prima del 16 dicembre 2026
+  possono ancora contenerla nel `database.sqlite` storico (ruotare/eliminare).
+  Non esporla in log, screenshot o fixture; endpoint API-Football solo HTTPS in
+  produzione, override HTTP solo test su loopback. Issue #9 aperta in review
+  (label `in-review`) dal 16 dicembre 2026 con verifica manuale sul target
+  ZimaOS rimandata; chiuderla come Done solo dopo la verifica o riaprirla/segnalare
+  se fallisce. F3 (#10, cache media PWA): `kitvault-media` rimossa su
+  logout/401/cambio password, media protetti con `Cache-Control: private, no-store`,
+  originali esclusi dalla cache del service worker, `Clear-Site-Data: "cache"` su
+  logout/cambio password/401; test automatici verdi, verifica manuale sul target
+  ZimaOS da registrare. Su dispositivi condivisi può servire pulire i dati del
+  sito/browser.
 - Preparazione GitHub locale: file `.github/`, `CONTRIBUTING.md`, `SECURITY.md`,
   `CHANGELOG.md`; nessun push remoto effettuato.
 

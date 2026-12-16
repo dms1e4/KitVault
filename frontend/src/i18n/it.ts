@@ -594,14 +594,16 @@ export const it = {
   'settings.footballKeyLabel': 'Chiave API API-Football',
   'settings.footballKeyPlaceholder': 'Inserisci la chiave API-Football',
   'settings.footballKeyHint':
-    'La chiave resta sul server, non viene mai restituita dall’API né mostrata dopo il salvataggio. È inclusa nei backup completi del database: conservali in modo sicuro.',
+    'La chiave resta sul server in un file locale escluso da backup ed export, non viene mai restituita dall’API né mostrata dopo il salvataggio.',
   'settings.footballKeySave': 'Salva chiave',
   'settings.footballKeySaved': 'Chiave API-Football salvata.',
   'settings.footballKeyRemove': 'Rimuovi chiave',
   'settings.footballKeyRemoved': 'Chiave API-Football rimossa.',
   'settings.footballKeyRemoveTitle': 'Rimuovere la chiave API-Football?',
   'settings.footballKeyRemoveText':
-    'La ricerca e l’importazione delle squadre da API-Football verranno disattivate. Le squadre e i loghi già importati restano.',
+    'La ricerca e l’importazione delle squadre da API-Football verranno disattivate. Le squadre e i loghi già importati restano. Per revocare o ruotare la chiave, revocala anche su API-Football e elimina i backup o le copie precedenti che possono contenerla.',
+  'settings.footballRevocationHint':
+    'Revoca o rotazione: rimuovi qui la chiave, revocala su API-Football, elimina backup e copie precedenti che possono contenerla, poi inserisci la nuova chiave e crea un nuovo backup.',
   'settings.footballTest': 'Verifica connessione',
   'settings.footballTestOk': 'Connessione API-Football attiva.',
   'settings.footballTestLimit': 'Limite giornaliero: {limit}',

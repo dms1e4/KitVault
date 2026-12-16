@@ -4,6 +4,7 @@
 
 - Motore: **SQLite** (bundled con `better-sqlite3`, WAL abilitato).
 - File: `/data/database/kitvault.sqlite` (+ `-wal`, `-shm`, `-journal`).
+- Segreto API-Football: `/data/secrets/api-football.key`, separato dal DB e dai backup.
 - Permessi: directory database `700`; file del database e sidecar WAL/SHM/journal `600`. Il processo usa `umask 077` e applica `chmod` esplicito all'apertura e dopo il ripristino; all'avvio corregge anche i permessi dei file esistenti creati da versioni precedenti (`755`/`644`).
 - Versione schema corrente: **2** (`PRAGMA user_version`).
 - Migrazioni: array versionato in `backend/src/db/migrations.ts`, applicato in transazione all'avvio.
@@ -166,7 +167,9 @@ Indici su `(shirt_id, moved_at)`, `(to_location_id, moved_at)`, `(from_location_
 
 ### `settings`
 
-Chiave/valore testuale con `updated_at`. Valori: `collectionTitle`, `publicBaseUrl`, `keepOriginals`, `maxUploadMb`, `labelPreset`, `schema_version`, `apiFootballKey`. Le impostazioni pubbliche sono incluse anche nel manifest del backup; `apiFootballKey` è un segreto opzionale configurabile dalla UI, non viene mai restituito dalle API né scritto in `settings.json`, ma è presente nel file `database.sqlite` dello snapshot di backup. I backup completi vanno quindi conservati in modo protetto.
+Chiave/valore testuale con `updated_at`. Valori pubblici: `collectionTitle`, `publicBaseUrl`, `keepOriginals`, `maxUploadMb`, `labelPreset`, `schema_version`. La chiave API-Football **non** viene salvata qui: dal 16 dicembre 2026 vive in `/data/secrets/api-football.key` (file `600` in directory `700`, escluso da database, backup, export, `settings.json` e manifest). Le impostazioni pubbliche sono incluse anche nel manifest del backup; `apiFootballConfigured` viene calcolato dalla presenza del file segreto.
+
+All'avvio, se il marcatore interno `apiFootballSecretStore` non è `file-v1` oppure esiste ancora la vecchia riga `apiFootballKey`, KitVault migra la chiave nel file segreto (senza sovrascrivere un file già presente), elimina la riga dal DB e bonifica database, WAL e pagine libere con `VACUUM` + checkpoint; poi imposta il marcatore. In questo modo anche una chiave già rimossa dalla UI in una versione precedente non resta nelle pagine libere dei backup successivi. I backup creati **prima** dell'aggiornamento mantengono invece la vecchia chiave nel proprio `database.sqlite`: vanno trattati come segreti, ruotati ed eliminati. Il file segreto non è cifrato at-rest (stessa esposizione dello stesso UID/root/disco di upload e DB).
 
 ### `shirts_fts` (FTS5)
 
@@ -195,6 +198,7 @@ La sincronizzazione è applicativa (`syncShirtFts`, `rebuildFts`) per includere 
 
 - `db.backup(path)` crea uno snapshot consistente anche con WAL attivo, senza bloccare l'app.
 - Il backup ZIP include il file SQLite, `manifest.json`, `settings.json` e la directory `uploads` (fotografie, foto posizioni e loghi squadre in `uploads/teams/`).
+- La chiave API-Football in `/data/secrets/api-football.key` è **esclusa** dal backup e da ogni export; lo snapshot SQLite non la contiene più. `manifest.json` e `settings.json` riportano solo il booleano `apiFootballConfigured`. I backup storici creati prima del 16 dicembre 2026 possono contenere la vecchia chiave nel `database.sqlite`: non vengono riscritti automaticamente e vanno eliminati/ruotati.
 - Il ripristino:
   1. estrae e valida in una directory temporanea;
   2. verifica header SQLite, presenza di `shirts`/`users`, `user_version <= SCHEMA_VERSION`;
@@ -203,8 +207,9 @@ La sincronizzazione è applicativa (`syncShirtFts`, `rebuildFts`) per includere 
   5. sposta uploads e DB correnti in directory `*-pre-restore-*`;
   6. copia il nuovo DB e gli uploads;
   7. richiede il riavvio del processo (Docker riavvia il container).
+- Il ripristino non tocca `/data/secrets/`: la chiave configurata sul server resta quella corrente. Se si ripristina un backup storico con la vecchia chiave nel DB e non esiste un file segreto, l'avvio la migra nel file e bonifica il DB; se il file esiste già, prevale quello corrente.
 - I file `-wal` e `-shm` non vengono inclusi nello ZIP: lo snapshot API produce già un DB consistente.
-- Permessi di backup e ripristino: `backups/` e `tmp/` sono `700`; backup ZIP, snapshot SQLite temporaneo, archivio caricato per il restore e file estratti sono `600`; le directory di estrazione e le copie `*-pre-restore-*` sono `700` con file `600`. Il nuovo database copiato in `database/kitvault.sqlite` è `600` e i sidecar creati alla riapertura restano `600` grazie a `umask 077` e `chmod` esplicito. I backup esportati fuori dal server vanno protetti separatamente.
+- Permessi di backup e ripristino: `backups/` e `tmp/` sono `700`; backup ZIP, snapshot SQLite temporaneo, archivio caricato per il restore e file estratti sono `600`; le directory di estrazione e le copie `*-pre-restore-*` sono `700` con file `600`. Il nuovo database copiato in `database/kitvault.sqlite` è `600` e i sidecar creati alla riapertura restano `600` grazie a `umask 077` e `chmod` esplicito. Anche `secrets/` è `700` con file `600`. I backup esportati fuori dal server vanno protetti separatamente (contengono comunque fotografie e dati personali).
 
 ## 6. Importazioni e transazioni
 

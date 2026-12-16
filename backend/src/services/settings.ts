@@ -2,6 +2,7 @@ import type { AppSettings } from '@kitvault/shared';
 import type { AppConfig } from '../config.js';
 import type { Db } from '../db/index.js';
 import { nowIso } from '../lib/utils.js';
+import { clearApiFootballKey, getApiFootballKey, setApiFootballKey } from './secrets.js';
 
 const DEFAULTS = (config: AppConfig): AppSettings => ({
   publicBaseUrl: null,
@@ -30,14 +31,8 @@ export function getSettings(db: Db, config: AppConfig): AppSettings {
     labelPreset:
       preset === '2x4' || preset === '3x8' || preset === '2x6' || preset === '4x10' ? preset : defaults.labelPreset,
     collectionTitle: raw.collectionTitle?.trim() || defaults.collectionTitle,
-    apiFootballConfigured: Boolean(raw.apiFootballKey?.trim()),
+    apiFootballConfigured: Boolean(getApiFootballKey(config)),
   };
-}
-
-export function getApiFootballKey(db: Db): string | null {
-  const row = db.prepare("SELECT value FROM settings WHERE key = 'apiFootballKey'").get() as
-    { value: string } | undefined;
-  return row?.value.trim() || null;
 }
 
 export function updateSettings(db: Db, patch: SettingsUpdate, config: AppConfig): AppSettings {
@@ -51,14 +46,11 @@ export function updateSettings(db: Db, patch: SettingsUpdate, config: AppConfig)
     if (patch.maxUploadMb !== undefined) upsert.run('maxUploadMb', String(patch.maxUploadMb), now);
     if (patch.labelPreset !== undefined) upsert.run('labelPreset', patch.labelPreset, now);
     if (patch.collectionTitle !== undefined) upsert.run('collectionTitle', patch.collectionTitle, now);
-    if (patch.apiFootballKey !== undefined) {
-      if (patch.apiFootballKey === null) {
-        db.prepare("DELETE FROM settings WHERE key = 'apiFootballKey'").run();
-      } else {
-        upsert.run('apiFootballKey', patch.apiFootballKey, now);
-      }
-    }
   })();
+  if (patch.apiFootballKey !== undefined) {
+    if (patch.apiFootballKey === null) clearApiFootballKey(config);
+    else setApiFootballKey(config, patch.apiFootballKey);
+  }
   return getSettings(db, config);
 }
 

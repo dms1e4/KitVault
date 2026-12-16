@@ -26,6 +26,7 @@ import { savedViewRoutes } from './routes/saved-views.js';
 import { dataRoutes } from './routes/data.js';
 import { settingsRoutes } from './routes/settings.js';
 import { qrRoutes } from './routes/qr.js';
+import { migrateLegacyApiFootballSecret } from './services/secrets.js';
 
 export interface BuildOptions {
   config?: Partial<AppConfig>;
@@ -37,6 +38,7 @@ export async function buildApp(options: BuildOptions = {}) {
   ensureDirs(config);
   removeDirContents(config.tmpDir);
   const db = options.db ?? openDatabase(config.dbPath);
+  migrateLegacyApiFootballSecret(db, config);
   ensureFts(db);
   const limiter = new LoginRateLimiter(config.rateLimitWindowMs, config.rateLimitMaxAttempts);
   const ctx = createContext(config, db, limiter);
@@ -163,7 +165,8 @@ export async function buildApp(options: BuildOptions = {}) {
         dotfiles: 'deny',
         cacheControl: false,
         setHeaders(res) {
-          res.setHeader('Cache-Control', 'private, max-age=31536000, immutable');
+          // Foto, logo e originali sono protetti: niente cache HTTP persistente.
+          res.setHeader('Cache-Control', 'private, no-store');
           res.setHeader('X-Content-Type-Options', 'nosniff');
         },
       });
