@@ -26,7 +26,7 @@
     "csv-parse": "^6.1.0",
     "csv-stringify": "^6.6.0",
     "dotenv": "^18.0.10",
-    "fastify": "^5.6.1",
+    "fastify": "^5.12.9",
     "qrcode": "^1.5.4",
     "sharp": "^0.34.4",
     "unzipper": "^0.12.3",
