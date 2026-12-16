@@ -109,12 +109,14 @@ test.describe('flussi desktop', () => {
     await expect(page.getByText(firstCode, { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Tabella' }).click();
     await expect(page.getByRole('table')).toBeVisible();
-    await expect(page.getByText(firstCode, { exact: true })).toBeVisible();
+    await expect(page.getByRole('table').getByText(firstCode, { exact: true })).toBeVisible();
 
     await page.getByRole('button', { name: 'Galleria' }).click();
     await page.locator('article').first().getByRole('link').first().click();
     await expect(page).toHaveURL(/\/collezione\/\d+/);
-    await expect(page.getByText(firstCode, { exact: true })).toBeVisible();
+    await expect(
+      page.getByRole('navigation', { name: 'Percorso' }).getByText(firstCode, { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText('Codice QR')).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Fotografie' })).toBeVisible();
   });
