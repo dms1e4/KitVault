@@ -5,6 +5,7 @@ import { pipeline } from 'node:stream/promises';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import { badRequest } from '../lib/errors.js';
+import { createPrivateWriteStream, ensurePrivateDir } from '../lib/permissions.js';
 import { parseOrThrow } from '../lib/validate.js';
 import { randomId } from '../lib/utils.js';
 import {
@@ -120,9 +121,9 @@ export async function dataRoutes(app: FastifyInstance, ctx: AppContext): Promise
     if (!file) throw badRequest('Nessun archivio ricevuto');
     if (!file.filename.toLowerCase().endsWith('.zip')) throw badRequest('Carica un archivio ZIP di backup KitVault');
     const tempZip = path.join(ctx.config.tmpDir, `upload-restore-${randomId()}.zip`);
-    fs.mkdirSync(ctx.config.tmpDir, { recursive: true });
+    ensurePrivateDir(ctx.config.tmpDir);
     try {
-      await pipeline(file.file, fs.createWriteStream(tempZip));
+      await pipeline(file.file, createPrivateWriteStream(tempZip));
       if (file.file.truncated) throw badRequest('Archivio troppo grande');
       const result = await restoreBackup(ctx.db, ctx.config, tempZip);
       scheduleRestart(result.restarting);

@@ -2,6 +2,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 import os from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { ensurePrivateDir, secureDataTree, secureDatabaseFiles, setPrivateUmask } from './lib/permissions.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(here, '../..');
@@ -92,15 +93,21 @@ export function loadConfig(overrides: Partial<AppConfig> = {}): AppConfig {
 }
 
 export function ensureDirs(config: AppConfig): void {
-  for (const dir of [
-    config.dataDir,
-    path.dirname(config.dbPath),
-    config.uploadsDir,
-    config.backupsDir,
-    config.tmpDir,
-  ]) {
-    fs.mkdirSync(dir, { recursive: true });
-  }
+  setPrivateUmask();
+  const roots = [config.dataDir, path.dirname(config.dbPath), config.uploadsDir, config.backupsDir, config.tmpDir];
+  for (const dir of roots) ensurePrivateDir(dir);
+  ensurePrivateDir(path.join(config.uploadsDir, 'teams'));
+  ensurePrivateDir(path.join(config.uploadsDir, 'locations'));
+
+  // Hardening all'avvio anche di dati creati da versioni precedenti (755/644).
+  const treeRoots = [config.dataDir, config.uploadsDir, config.backupsDir, config.tmpDir].map((dir) =>
+    fs.realpathSync(dir),
+  );
+  const uniqueRoots = [...new Set(treeRoots)].filter(
+    (dir) => !treeRoots.some((other) => other !== dir && dir.startsWith(other + path.sep)),
+  );
+  for (const root of uniqueRoots) secureDataTree(root);
+  secureDatabaseFiles(config.dbPath);
 }
 
 export function removeDirContents(dir: string): void {

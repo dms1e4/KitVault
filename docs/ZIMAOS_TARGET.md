@@ -211,3 +211,8 @@ L'installazione di produzione è stata importata dalla UI ZimaOS come app custom
   sidebar, inserimento rapido, squadre/logo, import API-Football).
 - Resta valida la scelta LAN-only: PWA/fotocamera iPhone richiedono in futuro
   HTTPS (es. Tailscale Serve o Cloudflare configurato consapevolmente).
+- Dopo l'aggiornamento con il rimedio F1 (#8), verificare i permessi sul target
+  con UID/GID `999:1000` usando i comandi di `docs/DEPLOYMENT.md` §4.4:
+  `find /DATA/AppData/KitVault/data -xdev -perm /077 -print` non deve produrre
+  output; directory `700` e database/upload/backup `600`. Registrare l'esito in
+  `PIANO.md` prima di chiudere #8.

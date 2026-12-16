@@ -6,6 +6,7 @@ import type { Db } from '../db/index.js';
 import { syncLookupFts } from '../db/fts.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
 import { renderTeamLogo } from '../lib/images.js';
+import { ensurePrivateDir, writePrivateFile } from '../lib/permissions.js';
 import { nowIso, randomId } from '../lib/utils.js';
 
 interface TeamAggregateRow {
@@ -123,8 +124,8 @@ export async function storeTeamLogo(config: AppConfig, buffer: Buffer): Promise<
   const rendered = await renderTeamLogo(buffer);
   const filename = `${randomId()}.webp`;
   const dir = teamLogoDir(config);
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, filename), rendered);
+  ensurePrivateDir(dir);
+  writePrivateFile(path.join(dir, filename), rendered);
   return filename;
 }
 

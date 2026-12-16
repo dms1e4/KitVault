@@ -31,7 +31,7 @@ Un solo container, un solo processo Node. `tini` come PID 1, utente `node` UID/G
 - Frontend e backend compilati nello stage di build.
 - Runtime con `node:22-alpine`, `tini`, `libheif-tools`, `ca-certificates`, `tzdata`.
 - Utente non root.
-- `/data` con directory create e proprietario `node`.
+- `/data` con directory create con mode `700` e proprietario `node`.
 - Healthcheck `GET /api/health`.
 - Immagine verificata: **~356 MiB** su Apple Silicon (`linux/arm64`, Docker Desktop) e **~240 MiB** (`251.982.249` byte) su ZimaOS `linux/amd64` con legacy builder. La dimensione varia con architettura/builder; dettagli in [PERFORMANCE.md](PERFORMANCE.md).
 
@@ -147,15 +147,45 @@ Se la versione di ZimaOS dispone di “Installazione personalizzata” / importa
 
 I nomi esatti dei menu variano tra versioni di ZimaOS; in caso di assenza dell'importazione, usa il terminale.
 
-### 4.4 Permessi
+### 4.4 Permessi e UID/GID
+
+KitVault applica permessi **owner-only** ai dati persistenti:
+
+- directory `700`: `data`, `database`, `uploads`, `uploads/teams`, `uploads/locations`, `backups`, `tmp`, directory delle magliette e copie `*-pre-restore-*`;
+- file `600`: `kitvault.sqlite`, `-wal`, `-shm`, `-journal`, fotografie e originali, loghi, foto posizioni, backup ZIP, download temporanei, archivi di ripristino estratti e file pre-restore.
+
+All'avvio il processo imposta `umask 077`, crea le directory mancanti (incluse `uploads/teams` e `uploads/locations`) e corregge ricorsivamente i permessi dei dati esistenti creati da versioni precedenti (tipicamente `755`/`644`), senza seguire symlink. Le nuove scritture usano mode espliciti anche per backup, download temporanei, restore e duplicati. Se `chmod` non è possibile (permessi insufficienti, volume in sola lettura o filesystem non supportato) l'avvio o l'operazione fallisce in modo esplicito invece di lasciare dati esposti.
+
+Il processo del container deve essere **proprietario del volume host** e usare lo stesso UID/GID dell'host:
 
 ```bash
-# Errore tipico: SQLITE_CANTOPEN / EACCES
-sudo chown -R 1000:1000 /DATA/AppData/KitVault
-sudo chmod 750 /DATA/AppData/KitVault
+# Esempio ZimaOS con container 999:1000 (verifica prima il proprietario host)
+stat -c '%u:%g %a %n' /DATA/AppData/KitVault/data
+sudo chown -R 999:1000 /DATA/AppData/KitVault/data
+
+# Esempio Docker Compose locale con UID/GID 1000
+sudo chown -R 1000:1000 ./data
 ```
 
-Il container gira come UID/GID 1000. Se usi un altro utente host, imposta `KITVAULT_UID`/`KITVAULT_GID` coerentemente e applica lo stesso proprietario alle cartelle. Non usare `chmod 777` in modo permanente.
+- Il valore predefinito di `KITVAULT_UID`/`KITVAULT_GID` è `1000:1000`; su ZimaOS il valore operativo del target è `999:1000` (vedi `compose.zimaos.yaml`). Se cambi utente, aggiorna `.env`/Compose **e** il proprietario del volume.
+- La directory padre host (es. `/DATA/AppData/KitVault`) non è gestita dall'app e può restare `755`: la directory `data` a `700` impedisce comunque a terzi di attraversarla. Se la usi solo con l'utente del container puoi restringerla ulteriormente a `700`.
+- Non usare `chmod 777` né gruppi condivisi come soluzione permanente.
+
+Verifica dopo l'avvio (le copie pre-restore e i file creati successivamente devono rispettare gli stessi mode):
+
+```bash
+# Host: nessun file o directory con permessi di gruppo/altri (nessun output atteso)
+find /DATA/AppData/KitVault/data -xdev -perm /077 -print
+
+# Host: directory dati e database devono risultare 700 e 600
+stat -c '%a %u:%g %n' /DATA/AppData/KitVault/data \
+  /DATA/AppData/KitVault/data/database/kitvault.sqlite
+
+# Container: stesso controllo dall'interno
+docker exec kitvault sh -c "find /data -xdev -perm /077 -print"
+```
+
+Se `find` non restituisce nulla, nessun file dati o backup è leggibile da utenti diversi dal proprietario del container. Questi permessi proteggono da altri utenti/processi del volume host; utenti con lo stesso UID, `root` o accesso fisico al disco possono comunque leggere i file. Le copie dei backup esportate fuori dal server vanno protette separatamente (es. `chmod 600` e supporto cifrato).
 
 ### 4.5 Immagine locale e aggiornamento senza registry
 
@@ -288,6 +318,8 @@ TRUST_PROXY=true
 4. Conserva almeno un backup precedente a ogni aggiornamento.
 5. Se hai configurato una chiave API-Football, è contenuta nello snapshot SQLite del backup: proteggi lo ZIP come file sensibile oppure rimuovi la chiave dalla UI prima del backup se non vuoi includerla. Non è presente in `settings.json`/manifest.
 
+Sul server i backup sono creati con mode `600` in `backups/` (`700`); anche i download temporanei, gli archivi di ripristino estratti e le copie `*-pre-restore-*` restano `600` in directory `700` e vengono rimossi al termine delle operazioni temporanee. Le copie esportate fuori dal server non sono gestite dall'app: applica permessi ristretti o cifratura sul supporto di destinazione.
+
 ### Da terminale (copia di sicurezza del volume)
 
 Con l'app ferma:
@@ -345,20 +377,21 @@ docker compose logs --tail=200 kitvault
 
 ## 10. Troubleshooting deployment
 
-| Sintomo                        | Causa / soluzione                                                                 |
-| ------------------------------ | --------------------------------------------------------------------------------- |
-| Container riavvia in loop      | `docker compose logs`; spesso permessi `/data` o porta occupata.                  |
-| `SQLITE_CANTOPEN` / `EACCES`   | `chown -R 1000:1000` sulla cartella host; verifica UID/GID.                       |
-| Healthcheck unhealthy          | Controlla log, DB corrotto o permessi; `/api/health` deve rispondere.             |
-| Login non mantiene la sessione | `COOKIE_SECURE=true` su HTTP; usa HTTPS o false in LAN.                           |
-| Setup da remoto bloccato       | Usa token o completa da LAN.                                                      |
-| PWA non installabile           | Serve HTTPS con certificato attendibile; verifica service worker.                 |
-| Fotocamera non disponibile     | HTTPS su iPhone; su desktop localhost.                                            |
-| HEIC non supportato in locale  | Usa l'immagine Docker (include libheif) o converti in JPEG.                       |
-| QR non raggiungibile           | Imposta URL pubblico corretto; verifica firewall/Tailscale.                       |
-| Ripristino non riavvia in dev  | Riavvia manualmente; `KITVAULT_NO_RESTART` disabilita l'uscita.                   |
-| Spazio esaurito                | Controlla uploads/backups; l'originale è opzionale; elimina backup vecchi.        |
-| Build immagine fallisce        | Serve rete per npm; verifica spazio Docker; `docker builder prune` se necessario. |
+| Sintomo                              | Causa / soluzione                                                                                                                        |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Container riavvia in loop            | `docker compose logs`; spesso permessi `/data` o porta occupata.                                                                         |
+| `SQLITE_CANTOPEN` / `EACCES`         | `chown -R` dell'UID/GID del container sul volume host; verifica `KITVAULT_UID`/`KITVAULT_GID` e i mode `700`/`600`.                      |
+| `Operation not permitted` su `chmod` | Il volume deve appartenere all'utente del container ed essere scrivibile; evita mount in sola lettura o filesystem senza permessi POSIX. |
+| Healthcheck unhealthy                | Controlla log, DB corrotto o permessi; `/api/health` deve rispondere.                                                                    |
+| Login non mantiene la sessione       | `COOKIE_SECURE=true` su HTTP; usa HTTPS o false in LAN.                                                                                  |
+| Setup da remoto bloccato             | Usa token o completa da LAN.                                                                                                             |
+| PWA non installabile                 | Serve HTTPS con certificato attendibile; verifica service worker.                                                                        |
+| Fotocamera non disponibile           | HTTPS su iPhone; su desktop localhost.                                                                                                   |
+| HEIC non supportato in locale        | Usa l'immagine Docker (include libheif) o converti in JPEG.                                                                              |
+| QR non raggiungibile                 | Imposta URL pubblico corretto; verifica firewall/Tailscale.                                                                              |
+| Ripristino non riavvia in dev        | Riavvia manualmente; `KITVAULT_NO_RESTART` disabilita l'uscita.                                                                          |
+| Spazio esaurito                      | Controlla uploads/backups; l'originale è opzionale; elimina backup vecchi.                                                               |
+| Build immagine fallisce              | Serve rete per npm; verifica spazio Docker; `docker builder prune` se necessario.                                                        |
 
 ## 11. Sicurezza operativa
 
@@ -369,3 +402,4 @@ docker compose logs --tail=200 kitvault
 - Applica aggiornamenti di sicurezza dell'immagine base periodicamente (`docker compose build --pull`).
 - Con `COOKIE_SECURE=true` assicurati che il proxy invii `X-Forwarded-Proto: https` o che KitVault veda direttamente HTTPS.
 - Se KitVault è raggiungibile direttamente senza proxy, valuta `TRUST_PROXY=false` per non fidarti di header spoofabili.
+- Verifica periodicamente i permessi del volume con i comandi di §4.4; dopo un ripristino controlla anche le directory `*-pre-restore-*` e i backup esportati.

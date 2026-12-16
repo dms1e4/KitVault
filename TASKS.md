@@ -116,6 +116,12 @@
 - [x] Pianificati in `PIANO.md` e `ROADMAP.md` gli obiettivi futuri: app native standalone macOS/Windows con dati locali, privacy API e persistenza, riconoscimento fotografico opzionale con API compatibili OpenAI o modello locale
 - [x] Installazione produttiva ZimaOS aggiornata all'immagine `015ab9370484…` (schema v2, dati preservati); da inserire e verificare la chiave API-Football reale dalla UI
 
+## Hardening privacy (16 dicembre 2026) — IN CORSO
+
+- [x] Privacy F1 (#8) — implementazione e test: directory `700` e file `600` con `umask 077` e hardening all'avvio per dati, database/WAL/SHM, upload, loghi, foto posizioni, backup, tmp, download temporanei, restore e copie `*-pre-restore-*`; Dockerfile crea `/data` a `700`; documentazione aggiornata; 3 test dedicati in `backend/test/permissions.test.ts` (72 test backend totali).
+- [ ] Privacy F1 (#8) — verifica manuale sul target ZimaOS (UID/GID `999:1000`) con i comandi di `docs/DEPLOYMENT.md` §4.4 e chiusura dell'issue.
+- [ ] Privacy F2–F9 (#9–#16) — da pianificare secondo `PIANO.md` §3.8 e §4.2, verificando le dipendenze prima di ogni issue.
+
 ## Correzioni e decisioni rilevanti
 
 - ID maglietta: colonna generata SQLite, niente contatore separato; gli ID non vengono riusati.
@@ -124,6 +130,7 @@
 - Error handler Fastify registrato **prima** delle route, altrimenti le route usano il default.
 - La ricerca usa FTS5 con token prefissati; sincronizzazione esplicita dopo update di tag/patch/lookup.
 - Bulk edit esteso a squadra, brand, categoria, taglia, stato, autenticità, condizioni, utilizzo, preferita, stagione, nazione, campionato, tipologia, versione, vestibilità e personalizzata.
+- Permessi owner-only per dati e backup (F1): directory `700` e file `600` con `umask 077`, hardening all'avvio anche di dati preesistenti, copertura di upload, loghi, foto posizioni, duplicati, DB/WAL/SHM, backup, download temporanei, restore e copie pre-restore.
 - Import CSV: protezione CSV injection, gestione importi/date localizzate, duplicati con firma.
 - Backup: snapshot SQLite, ZIP validato, pre-backup, limite reale sui byte estratti, symlink/path traversal bloccati.
 - HEIC: Sharp non decodifica tutti i codec; l'app usa `heif-convert` quando disponibile e lo preferisce per HEIC/HEIF. Testato in Docker.

@@ -210,7 +210,7 @@ Il modello di minaccia assume una rete locale fidata ma non Internet. L'esposizi
 
 ## 14. Test e qualità
 
-- **Vitest + Fastify inject**: 69 test in 7 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori).
+- **Vitest + Fastify inject**: 72 test in 8 file con DB temporaneo, migrazioni reali v1→v2, upload reali con Sharp/HEIC, logo squadre, backup/ripristino con riapertura database, API-Football con server HTTP mock (header, ricerca, import, loghi, errori) e permessi owner-only 700/600 su directory/file creati da upload, backup e restore.
 - **Playwright**: 16 test E2E su server isolato con seed, login, CRUD, foto, filtri, viste salvate, posizioni, QR, stampa con sidebar e media print, import/export, backup, tema responsive, PWA, fallback offline, inserimento rapido, squadre/loghi e flusso completo API-Football con mock locale.
 - **TypeScript** su tutte le workspace, **ESLint 9**, **Prettier**.
 - **CI GitHub Actions** per lint, typecheck, test backend, build ed E2E; Dependabot per dipendenze e actions.

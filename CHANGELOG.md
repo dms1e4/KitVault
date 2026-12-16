@@ -24,6 +24,7 @@ Tutte le modifiche rilevanti sono documentate qui. Il formato segue [Keep a Chan
 
 - Le squadre senza magliette non sono più escluse dall'elenco e dai filtri Club/Nazionali.
 - Le risposte vuote API-Football (`204 No Content`) vengono gestite come risultati vuoti.
+- Dati persistenti, upload, backup, temporanei e database sono creati e mantenuti con permessi owner-only (`700`/`600`); all'avvio vengono corretti anche i permessi permissivi di installazioni esistenti. Dockerfile crea `/data` a `700`.
 
 ## [1.0.0] — 28 novembre 2026
 

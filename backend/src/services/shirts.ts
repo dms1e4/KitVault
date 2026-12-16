@@ -23,6 +23,7 @@ import {
 import type { Db } from '../db/index.js';
 import { buildFtsQuery, syncShirtFts } from '../db/fts.js';
 import { badRequest, conflict, notFound } from '../lib/errors.js';
+import { copyPrivateFile, ensurePrivateDir } from '../lib/permissions.js';
 import { fromBool, nowIso, randomId, toBool } from '../lib/utils.js';
 import { ensureLookup, patchesForShirt, replaceShirtPatches, replaceShirtTags, tagsForShirts } from './lookups.js';
 import { flattenLocations, listLocations, locationPath, moveShirts, recordLocationMove } from './locations.js';
@@ -857,7 +858,7 @@ export function duplicateShirt(db: Db, config: { uploadsDir: string }, id: numbe
 
     const dir = path.join(config.uploadsDir, String(copyId));
     const sourceDir = path.join(config.uploadsDir, String(source.id));
-    if (source.photos.length > 0) fs.mkdirSync(dir, { recursive: true });
+    if (source.photos.length > 0) ensurePrivateDir(dir);
     for (const photo of source.photos) {
       const newFilename = randomId();
       const suffixes = [
@@ -867,14 +868,14 @@ export function duplicateShirt(db: Db, config: { uploadsDir: string }, id: numbe
       for (const [oldSuffix, newSuffix] of suffixes) {
         const oldFile = path.join(sourceDir, `${photoFilenameFromUrl(photo.displayUrl)}${oldSuffix}`);
         const newFile = path.join(dir, `${newFilename}${newSuffix}`);
-        if (fs.existsSync(oldFile)) fs.copyFileSync(oldFile, newFile);
+        if (fs.existsSync(oldFile)) copyPrivateFile(oldFile, newFile);
       }
       let originalExt: string | null = null;
       if (photo.originalUrl) {
         const ext = photo.originalUrl.split('.').pop() ?? null;
         originalExt = ext;
         const oldFile = path.join(sourceDir, `${photoFilenameFromUrl(photo.displayUrl)}-original.${ext}`);
-        if (fs.existsSync(oldFile)) fs.copyFileSync(oldFile, path.join(dir, `${newFilename}-original.${ext}`));
+        if (fs.existsSync(oldFile)) copyPrivateFile(oldFile, path.join(dir, `${newFilename}-original.${ext}`));
       } else {
         originalExt = null;
       }

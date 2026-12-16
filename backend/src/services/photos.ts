@@ -11,6 +11,7 @@ import {
   renderLocationPhoto,
   rotateImageFiles,
 } from '../lib/images.js';
+import { ensurePrivateDir, writePrivateFile } from '../lib/permissions.js';
 import { nowIso } from '../lib/utils.js';
 
 export interface PhotoRow {
@@ -226,8 +227,8 @@ export async function saveLocationPhoto(
   if (!row) throw notFound('Posizione non trovata');
   const rendered = await renderLocationPhoto(buffer, originalName, config.tmpDir);
   const dir = path.join(config.uploadsDir, 'locations');
-  fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, `${rendered.filename}-display.webp`), rendered.displayBuffer);
+  ensurePrivateDir(dir);
+  writePrivateFile(path.join(dir, `${rendered.filename}-display.webp`), rendered.displayBuffer);
   db.prepare('UPDATE locations SET photo_filename = ?, updated_at = ? WHERE id = ?').run(
     rendered.filename,
     nowIso(),

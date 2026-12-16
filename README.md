@@ -394,13 +394,20 @@ Il container risultante mantiene il volume dati anche se lo stack viene ricreato
 
 ### Permessi volume
 
-Il container gira con UID/GID **1000** per impostazione predefinita. Se vedi errori `EACCES`/`SQLITE_CANTOPEN`:
+KitVault applica automaticamente permessi owner-only: directory dati, database, upload, backup e tmp a `700`; database (inclusi WAL/SHM), fotografie, loghi, backup ZIP e temporanei a `600`. All'avvio corregge anche i dati esistenti creati da versioni precedenti. Il processo del container deve però essere proprietario del volume host: il default è UID/GID **1000** (`KITVAULT_UID`/`KITVAULT_GID`), mentre su ZimaOS il target usa `999:1000` (vedi `compose.zimaos.yaml`). Se vedi errori `EACCES`/`SQLITE_CANTOPEN` o di `chmod`:
 
 ```bash
-sudo chown -R 1000:1000 /DATA/AppData/KitVault
+# Sostituisci 999:1000 con l'UID/GID configurato per il container
+sudo chown -R 999:1000 /DATA/AppData/KitVault/data
 ```
 
-Se il tuo host usa un altro UID/GID, imposta `KITVAULT_UID` e `KITVAULT_GID` nel `.env` e applica lo stesso proprietario alla cartella. Non usare `chmod 777` come soluzione permanente.
+Se il tuo host usa un altro UID/GID, imposta `KITVAULT_UID` e `KITVAULT_GID` nel `.env` e applica lo stesso proprietario alla cartella. Non usare `chmod 777` come soluzione permanente. Per verificare che nessun dato sia leggibile da altri utenti:
+
+```bash
+find /DATA/AppData/KitVault/data -xdev -perm /077 -print   # nessun output atteso
+```
+
+Dettagli e verifica dall'interno del container in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
 
 ---
 
@@ -736,7 +743,7 @@ I test E2E creano un'istanza isolata su `http://127.0.0.1:3100` con database in 
 
 Risultati attuali (16/12/2026):
 
-- **69 test backend** superati in 7 file (auth, CRUD, ID, validazione, ricerca, filtri, foto/EXIF, posizioni/cicli, spostamenti, cestino, import/export, backup/ripristino, statistiche, persistenza, squadre/loghi, API-Football con server HTTP mock, migrazione v1→v2).
+- **72 test backend** superati in 8 file (auth, CRUD, ID, validazione, ricerca, filtri, foto/EXIF, posizioni/cicli, spostamenti, cestino, import/export, backup/ripristino, permessi `700`/`600` di dati e backup, statistiche, persistenza, squadre/loghi, API-Football con server HTTP mock, migrazione v1→v2).
 - **16 test E2E** superati su Chromium desktop (1440×1000) e iPhone 13 emulato, inclusi PWA, fallback offline, sidebar nella stampa etichette, inserimento rapido predefinito, logo manuale e flusso UI completo API-Football con mock locale.
 - Lint, typecheck, build di produzione e test Docker/HEIC sul ZimaCube completati senza errori; validazione completa del dispositivo ancora da ripetere dopo l'ultimo aggiornamento.
 
@@ -757,7 +764,7 @@ KitVault/
 │   │   ├── index.ts
 │   │   ├── seed.ts
 │   │   └── bench.ts
-│   └── test/             # 69 test, inclusi teams/football con mock HTTP
+│   └── test/             # 72 test, inclusi permessi, team e mock HTTP API-Football
 ├── frontend/             # React + Vite + Tailwind + PWA
 │   ├── src/
 │   │   ├── components/   # UI, layout, shirts, teams/FootballImportModal
@@ -839,13 +846,13 @@ Connettiti dalla LAN oppure imposta `KITVAULT_SETUP_TOKEN` nel container e inser
 
 ### Errore di permessi su `/data`
 
-Il container gira come UID 1000. Sull'host:
+Il container deve essere proprietario del volume host con l'UID/GID configurato (`1000:1000` di default, `999:1000` su ZimaOS). Sull'host:
 
 ```bash
-sudo chown -R 1000:1000 /DATA/AppData/KitVault
+sudo chown -R 999:1000 /DATA/AppData/KitVault/data
 ```
 
-Allinea `KITVAULT_UID`/`KITVAULT_GID` se usi un altro utente.
+Allinea `KITVAULT_UID`/`KITVAULT_GID` al proprietario reale; KitVault crea e corregge automaticamente directory `700` e file `600`.
 
 ### Login bloccato
 

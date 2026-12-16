@@ -1,6 +1,6 @@
 # Prestazioni e misurazioni
 
-> Le cifre in questo documento sono **misurate**, non stime. Benchmark iniziale: 28 novembre 2026; aggiornamento misure immagine e test: 16 dicembre 2026. I benchmark delle API non sono stati ripetuti dopo l'aggiunta di squadre/loghi e API-Football (chiamate esterne solo on-demand); i test automatici sono ora 69 backend e 16 E2E.
+> Le cifre in questo documento sono **misurate**, non stime. Benchmark iniziale: 28 novembre 2026; aggiornamento misure immagine e test: 16 dicembre 2026. I benchmark delle API non sono stati ripetuti dopo l'aggiunta di squadre/loghi e API-Football (chiamate esterne solo on-demand); i test automatici sono ora 72 backend e 16 E2E. La verifica manuale dei permessi 700/600 sul target ZimaOS resta da registrare dopo l'aggiornamento.
 
 ## 1. Obiettivi
 

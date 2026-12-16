@@ -154,10 +154,12 @@ npm run build
 
 ## Stato attuale / limiti noti
 
-- 69 test backend + 16 E2E (Chromium desktop/iPhone emulato) passano. Schema
-  corrente v2 (loghi squadre e riferimenti API-Football). API-Football è
+- 72 test backend in 8 file + 16 E2E (Chromium desktop/iPhone emulato) passano.
+  Schema corrente v2 (loghi squadre e riferimenti API-Football). API-Football è
   opzionale, con chiave lato server inseribile dalla UI; i test usano mock HTTP,
-  la verifica live richiede la chiave dell'utente.
+  la verifica live richiede la chiave dell'utente. Dati, upload, backup, tmp e
+  database sono creati con permessi owner-only 700/600 (F1 implementato, verifica
+  manuale sul target ZimaOS ancora da registrare).
 - Immagine Docker variabile per piattaforma/builder: ~240 MiB su ZimaOS
   `linux/amd64` (legacy builder, sotto il target <300 MB) e ~356 MiB su Docker
   Desktop `linux/arm64`. La UI include screenshot in `docs/screenshots/`.

@@ -10,6 +10,13 @@ import type { AppConfig } from '../config.js';
 import type { Db } from '../db/index.js';
 import { isDatabaseFile } from '../db/index.js';
 import { AppError, badRequest } from '../lib/errors.js';
+import {
+  copyPrivateFile,
+  createPrivateWriteStream,
+  ensurePrivateDir,
+  secureDatabaseFiles,
+  secureDataTree,
+} from '../lib/permissions.js';
 import { nowIso, randomId } from '../lib/utils.js';
 import { getSettings } from './settings.js';
 
@@ -24,19 +31,20 @@ export interface BackupResult {
 }
 
 export async function createBackup(db: Db, config: AppConfig, destination?: string): Promise<BackupResult> {
-  fs.mkdirSync(config.backupsDir, { recursive: true });
+  ensurePrivateDir(config.backupsDir);
+  ensurePrivateDir(config.tmpDir);
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const zipPath = destination
     ? path.resolve(destination)
     : path.join(config.backupsDir, `kitvault-backup-${stamp}.zip`);
   const fileName = path.basename(zipPath);
-  fs.mkdirSync(path.dirname(zipPath), { recursive: true });
+  ensurePrivateDir(path.dirname(zipPath));
   const tempDbPath = path.join(config.tmpDir, `backup-${randomId()}.sqlite`);
-  fs.mkdirSync(config.tmpDir, { recursive: true });
   try {
     await db.backup(tempDbPath);
+    secureDatabaseFiles(tempDbPath);
     const archive = archiver('zip', { zlib: { level: 6 } });
-    const output = fs.createWriteStream(zipPath);
+    const output = createPrivateWriteStream(zipPath);
     const done = new Promise<void>((resolve, reject) => {
       output.on('close', () => resolve());
       output.on('error', reject);
@@ -75,7 +83,7 @@ export async function createBackup(db: Db, config: AppConfig, destination?: stri
 }
 
 export function listBackups(config: AppConfig) {
-  fs.mkdirSync(config.backupsDir, { recursive: true });
+  ensurePrivateDir(config.backupsDir);
   return fs
     .readdirSync(config.backupsDir)
     .filter((name) => name.endsWith('.zip') && /^[a-zA-Z0-9._-]+\.zip$/.test(name))
@@ -118,8 +126,9 @@ export function validateArchiveEntryPath(entryPath: string): string {
 }
 
 export async function validateBackupArchive(zipPath: string, config: AppConfig): Promise<RestoreValidation> {
+  ensurePrivateDir(config.tmpDir);
   const extractDir = path.join(config.tmpDir, `restore-${randomId()}`);
-  fs.mkdirSync(extractDir, { recursive: true });
+  ensurePrivateDir(extractDir);
   try {
     const directory = await unzipper.Open.file(zipPath);
     if (directory.files.length > MAX_RESTORE_ENTRIES) throw badRequest('Archivio troppo grande: troppi file');
@@ -141,7 +150,7 @@ export async function validateBackupArchive(zipPath: string, config: AppConfig):
       const relative = validateArchiveEntryPath(entry.path);
       const target = path.resolve(extractDir, relative);
       if (!target.startsWith(path.resolve(extractDir) + path.sep)) throw badRequest('Archivio non sicuro');
-      fs.mkdirSync(path.dirname(target), { recursive: true });
+      ensurePrivateDir(path.dirname(target));
       const limiter = new Transform({
         transform(chunk: Buffer, _encoding, callback) {
           written += chunk.length;
@@ -152,7 +161,7 @@ export async function validateBackupArchive(zipPath: string, config: AppConfig):
           callback(null, chunk);
         },
       });
-      await pipeline(entry.stream(), limiter, fs.createWriteStream(target));
+      await pipeline(entry.stream(), limiter, createPrivateWriteStream(target));
     }
 
     const databasePath = path.join(extractDir, 'database.sqlite');
@@ -224,7 +233,7 @@ export async function restoreBackup(
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
   const oldUploads = path.join(config.dataDir, `uploads-pre-restore-${stamp}`);
   const oldDbDir = path.join(config.dataDir, `db-pre-restore-${stamp}`);
-  fs.mkdirSync(oldDbDir, { recursive: true });
+  ensurePrivateDir(oldDbDir);
 
   try {
     if (config.env !== 'test') {
@@ -240,12 +249,17 @@ export async function restoreBackup(
     if (validated.uploadsDir) {
       fs.renameSync(validated.uploadsDir, config.uploadsDir);
     } else {
-      fs.mkdirSync(config.uploadsDir, { recursive: true });
+      ensurePrivateDir(config.uploadsDir);
     }
-    for (const file of [config.dbPath, `${config.dbPath}-wal`, `${config.dbPath}-shm`]) {
+    ensurePrivateDir(path.join(config.uploadsDir, 'teams'));
+    ensurePrivateDir(path.join(config.uploadsDir, 'locations'));
+    for (const file of [config.dbPath, `${config.dbPath}-wal`, `${config.dbPath}-shm`, `${config.dbPath}-journal`]) {
       if (fs.existsSync(file)) fs.renameSync(file, path.join(oldDbDir, path.basename(file)));
     }
-    fs.copyFileSync(validated.databasePath, config.dbPath);
+    secureDataTree(oldDbDir);
+    ensurePrivateDir(path.dirname(config.dbPath));
+    copyPrivateFile(validated.databasePath, config.dbPath);
+    secureDatabaseFiles(config.dbPath);
   } catch (error) {
     throw new AppError(
       500,

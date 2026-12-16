@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import type sharpType from 'sharp';
 import type { OutputInfo } from 'sharp';
 import { AppError } from './errors.js';
+import { ensurePrivateDir, writePrivateFile } from './permissions.js';
 import { randomId } from './utils.js';
 
 type SharpFactory = typeof sharpType;
@@ -37,11 +38,11 @@ export function detectImageExtension(name: string): string {
 }
 
 async function convertHeic(buffer: Buffer, ext: string, tmpDir: string): Promise<Buffer> {
-  fs.mkdirSync(tmpDir, { recursive: true });
+  ensurePrivateDir(tmpDir);
   const base = path.join(tmpDir, `heic-${randomId()}`);
   const inputPath = `${base}.${ext === 'heif' ? 'heif' : 'heic'}`;
   const outputPath = `${base}.jpg`;
-  fs.writeFileSync(inputPath, buffer);
+  writePrivateFile(inputPath, buffer);
   try {
     const result = spawnSync('heif-convert', ['-q', '92', inputPath, outputPath], { timeout: 60_000 });
     if (result.status !== 0) {
@@ -192,10 +193,10 @@ export function photoPaths(uploadsDir: string, shirtId: number, filename: string
 
 export function persistRenderedPhoto(uploadsDir: string, shirtId: number, rendered: RenderedFiles): void {
   const paths = photoPaths(uploadsDir, shirtId, rendered.filename, rendered.originalExt);
-  fs.mkdirSync(paths.dir, { recursive: true });
-  fs.writeFileSync(paths.display, rendered.displayBuffer);
-  fs.writeFileSync(paths.thumb, rendered.thumbBuffer);
-  if (rendered.originalBuffer && paths.original) fs.writeFileSync(paths.original, rendered.originalBuffer);
+  ensurePrivateDir(paths.dir);
+  writePrivateFile(paths.display, rendered.displayBuffer);
+  writePrivateFile(paths.thumb, rendered.thumbBuffer);
+  if (rendered.originalBuffer && paths.original) writePrivateFile(paths.original, rendered.originalBuffer);
 }
 
 export function removePhotoFiles(
@@ -223,8 +224,8 @@ export async function rotateImageFiles(uploadsDir: string, shirtId: number, file
     .resize({ width: 600, height: 800, fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 72, effort: 4 })
     .toBuffer();
-  fs.writeFileSync(displayPath, rotated);
-  fs.writeFileSync(photoPaths(uploadsDir, shirtId, filename, null).thumb, thumb);
+  writePrivateFile(displayPath, rotated);
+  writePrivateFile(photoPaths(uploadsDir, shirtId, filename, null).thumb, thumb);
 }
 
 export async function renderLocationPhoto(

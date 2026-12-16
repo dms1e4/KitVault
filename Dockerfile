@@ -60,8 +60,9 @@ COPY --from=build --chown=node:node /app/backend/package.json ./backend/package.
 COPY --from=build --chown=node:node /app/backend/dist ./backend/dist
 COPY --from=build --chown=node:node /app/frontend/dist ./frontend
 
-RUN mkdir -p /data/database /data/uploads /data/backups /data/tmp \
-    && chown -R node:node /data
+RUN mkdir -p /data/database /data/uploads/teams /data/uploads/locations /data/backups /data/tmp \
+    && chown -R node:node /data \
+    && chmod 700 /data /data/database /data/uploads /data/uploads/teams /data/uploads/locations /data/backups /data/tmp
 
 USER node
 

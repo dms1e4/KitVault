@@ -4,18 +4,23 @@ import path from 'node:path';
 import { SCHEMA_VERSION, DEFAULT_BRANDS, DEFAULT_PATCHES } from '@kitvault/shared';
 import { migrations } from './migrations.js';
 import { nowIso } from '../lib/utils.js';
+import { ensurePrivateDir, secureDatabaseFiles, setPrivateUmask } from '../lib/permissions.js';
 
 export type Db = Database.Database;
 
 export function openDatabase(dbPath: string): Db {
-  fs.mkdirSync(path.dirname(dbPath), { recursive: true });
+  setPrivateUmask();
+  ensurePrivateDir(path.dirname(dbPath));
+  if (fs.existsSync(dbPath)) secureDatabaseFiles(dbPath);
   const db = new Database(dbPath);
   db.pragma('journal_mode = WAL');
+  secureDatabaseFiles(dbPath);
   db.pragma('foreign_keys = ON');
   db.pragma('busy_timeout = 5000');
   db.pragma('synchronous = NORMAL');
   db.pragma('temp_store = MEMORY');
   migrate(db);
+  secureDatabaseFiles(dbPath);
   seedLookups(db);
   return db;
 }

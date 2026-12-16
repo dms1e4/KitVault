@@ -3,7 +3,8 @@
 ## 1. Panoramica
 
 - Motore: **SQLite** (bundled con `better-sqlite3`, WAL abilitato).
-- File: `/data/database/kitvault.sqlite` (+ `-wal`, `-shm`).
+- File: `/data/database/kitvault.sqlite` (+ `-wal`, `-shm`, `-journal`).
+- Permessi: directory database `700`; file del database e sidecar WAL/SHM/journal `600`. Il processo usa `umask 077` e applica `chmod` esplicito all'apertura e dopo il ripristino; all'avvio corregge anche i permessi dei file esistenti creati da versioni precedenti (`755`/`644`).
 - Versione schema corrente: **2** (`PRAGMA user_version`).
 - Migrazioni: array versionato in `backend/src/db/migrations.ts`, applicato in transazione all'avvio.
 - Nessun ORM: SQL esplicito con prepared statement parametrizzati.
@@ -203,6 +204,7 @@ La sincronizzazione è applicativa (`syncShirtFts`, `rebuildFts`) per includere 
   6. copia il nuovo DB e gli uploads;
   7. richiede il riavvio del processo (Docker riavvia il container).
 - I file `-wal` e `-shm` non vengono inclusi nello ZIP: lo snapshot API produce già un DB consistente.
+- Permessi di backup e ripristino: `backups/` e `tmp/` sono `700`; backup ZIP, snapshot SQLite temporaneo, archivio caricato per il restore e file estratti sono `600`; le directory di estrazione e le copie `*-pre-restore-*` sono `700` con file `600`. Il nuovo database copiato in `database/kitvault.sqlite` è `600` e i sidecar creati alla riapertura restano `600` grazie a `umask 077` e `chmod` esplicito. I backup esportati fuori dal server vanno protetti separatamente.
 
 ## 6. Importazioni e transazioni
 
@@ -218,7 +220,7 @@ La sincronizzazione è applicativa (`syncShirtFts`, `rebuildFts`) per includere 
 - `DELETE` definitivo: cascade su photos/tags/patches/history; rimozione della directory uploads.
 - Manutenzione UI: `VACUUM`, `PRAGMA optimize`, rebuild FTS, pulizia file orfani.
 - Non eliminare manualmente il DB durante l'uso; usare il backup integrato.
-- Per ispezioni manuali è possibile usare `sqlite3 /data/database/kitvault.sqlite`, ma l'app dovrebbe essere ferma o in sola lettura.
+- Per ispezioni manuali è possibile usare `sqlite3 /data/database/kitvault.sqlite`, ma l'app dovrebbe essere ferma o in sola lettura. I file sono `600` e le directory `700`: esegui l'ispezione con lo stesso UID/GID del container (ad esempio `docker exec`) oppure dopo aver fermato il container e con i permessi del proprietario.
 
 ## 8. Dimensionamento
 
