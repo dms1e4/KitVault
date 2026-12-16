@@ -362,7 +362,7 @@ export function parseImportContent(
   extraLocationCodes: Set<string> = new Set(),
 ): { preview: ImportPreview; rows: ParsedRow[] } {
   if (content.length > 25 * 1024 * 1024) throw badRequest('Il file supera i 25 MB');
-  let records: Record<string, unknown>[] = [];
+  let records: Record<string, unknown>[];
   let headers: string[] | undefined;
 
   if (format === 'csv') {

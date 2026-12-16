@@ -123,7 +123,7 @@ export function migrateLegacyApiFootballSecret(db: Db, config: AppConfig): void 
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : 'errore sconosciuto';
-    throw new Error(`Migrazione segreto API-Football non riuscita: ${message}`);
+    throw new Error(`Migrazione segreto API-Football non riuscita: ${message}`, { cause: error });
   }
 
   try {
@@ -139,9 +139,13 @@ export function migrateLegacyApiFootballSecret(db: Db, config: AppConfig): void 
     db.pragma('secure_delete = OFF');
   } catch (error) {
     if (error instanceof Error && error.message.includes('database is locked')) {
-      throw new Error("Migrazione segreto API-Football non riuscita: database occupato. Riavvia l'app.");
+      throw new Error("Migrazione segreto API-Football non riuscita: database occupato. Riavvia l'app.", {
+        cause: error,
+      });
     }
-    throw new Error('Migrazione segreto API-Football non riuscita durante la bonifica del database.');
+    throw new Error('Migrazione segreto API-Football non riuscita durante la bonifica del database.', {
+      cause: error,
+    });
   } finally {
     secureDatabaseFiles(config.dbPath);
   }

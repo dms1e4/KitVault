@@ -14,7 +14,9 @@ function chmodPrivate(target: string, mode: number): void {
   try {
     fs.chmodSync(target, mode);
   } catch (error) {
-    throw new Error(`Impossibile impostare i permessi ${mode.toString(8)} su ${target}: ${(error as Error).message}`);
+    throw new Error(`Impossibile impostare i permessi ${mode.toString(8)} su ${target}: ${(error as Error).message}`, {
+      cause: error,
+    });
   }
 }
 
